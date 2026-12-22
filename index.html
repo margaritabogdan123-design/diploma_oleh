@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RecruitAI — База кандидатов и ИИ-анализатор резюме</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for real Excel (.xlsx) export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- pdf.js for PDF parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- mammoth.js for DOCX parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <!-- Font Awesome icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-sparkles"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight text-slate-900">RecruitAI</h1>
+          <p class="text-xs text-slate-500">База вакансий и ИИ-анализ резюме</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="openSettingsModal()" class="px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
+          <i class="fa-solid fa-key text-indigo-600"></i>
+          <span class="hidden sm:inline">Gemini API ключ</span>
+          <span id="apiKeyStatusDot" class="w-2 h-2 rounded-full bg-amber-400" title="Ключ не указан (работает локальный режим)"></span>
+        </button>
+
+        <button onclick="exportToExcel()" class="px-3 py-2 text-sm font-medium rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center gap-2 transition">
+          <i class="fa-solid fa-file-excel"></i>
+          <span class="hidden sm:inline">Экспорт в Excel</span>
+        </button>
+
+        <button onclick="openAddVacancyModal()" class="px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
+          <i class="fa-solid fa-briefcase"></i>
+          <span class="hidden sm:inline">Добавить вакансию</span>
+        </button>
+
+        <button onclick="openAddCandidateModal()" class="px-4 py-2 text-sm font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm transition">
+          <i class="fa-solid fa-user-plus"></i>
+          <span>Добавить кандидата</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+    <!-- Notice Banner if opened via file:// -->
+    <div id="fileProtocolBanner" class="hidden mb-5 bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-sm text-amber-800 flex items-start gap-3">
+      <i class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-600"></i>
+      <div>
+        <strong>Локальный режим (<code>file://</code>):</strong> включён встроенный обход блокировки <code>pdf.js</code>. Если какой-то PDF всё равно не прочитается в Chrome из-за жёстких настроек безопасности, просто открой файл через <strong>VS Code → Live Server</strong> или залей на <strong>GitHub Pages</strong>.
+      </div>
+    </div>
+
+    <!-- Vacancies Tabs -->
+    <div class="mb-6">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Вакансии</h2>
+        <span id="vacancyStats" class="text-xs text-slate-500"></span>
+      </div>
+      <div id="vacancyTabs" class="flex flex-wrap gap-2"></div>
+    </div>
+
+    <!-- Active Vacancy Summary Card -->
+    <div id="activeVacancyCard" class="bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+        <div class="space-y-2 max-w-3xl">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h3 id="vacTitle" class="text-xl font-bold text-slate-900">Выберите вакансию</h3>
+            <span id="vacCountBadge" class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">0 кандидатов</span>
+          </div>
+          <p id="vacRequirements" class="text-sm text-slate-600 whitespace-pre-line"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="showMeetStub()" class="px-3 py-2 text-xs font-medium rounded-lg border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center gap-2 transition" title="Заглушка на будущее">
+            <i class="fa-solid fa-video text-slate-400"></i>
+            <span>Загрузить транскрипцию Google Meet</span>
+          </button>
+          <button onclick="deleteCurrentVacancy()" class="px-2.5 py-2 text-xs font-medium rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 transition" title="Удалить вакансию">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Candidates Table -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <h3 class="font-semibold text-slate-900">База кандидатов</h3>
+          <select id="sortSelect" onchange="renderCandidates()" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="score_desc">Сначала высокий Match %</option>
+            <option value="score_asc">Сначала низкий Match %</option>
+            <option value="date_desc">Сначала новые</option>
+          </select>
+        </div>
+        <div class="relative">
+          <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+          <input id="searchInput" oninput="renderCandidates()" type="text" placeholder="Поиск по имени или контакту..." class="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+              <th class="py-3 px-5 font-semibold">Кандидат</th>
+              <th class="py-3 px-4 font-semibold">Match %</th>
+              <th class="py-3 px-4 font-semibold">Статус</th>
+              <th class="py-3 px-4 font-semibold">Режим анализа</th>
+              <th class="py-3 px-4 font-semibold">Доп. вопросы ИИ</th>
+              <th class="py-3 px-5 font-semibold text-right">Действия</th>
+            </tr>
+          </thead>
+          <tbody id="candidatesTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+      <div id="emptyCandidates" class="hidden py-14 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl">
+          <i class="fa-regular fa-folder-open"></i>
+        </div>
+        <p class="text-slate-600 font-medium">В этой вакансии пока нет кандидатов</p>
+        <p class="text-xs text-slate-400 mt-1">Нажмите «Добавить кандидата», загрузите PDF/DOCX/TXT или вставьте текст резюме.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: Add Vacancy -->
+  <div id="addVacancyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg text-slate-900">Добавить вакансию</h3>
+          <p class="text-xs text-slate-500">Появится отдельная вкладка со своими кандидатами</p>
+        </div>
+        <button onclick="closeModal('addVacancyModal')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scroll">
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Название вакансии *</label>
+          <input id="newVacTitle" type="text" placeholder="Например: Помічник рекрутера" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Требования и ключевые навыки *</label>
+          <textarea id="newVacReqs" rows="4" placeholder="Например: коммуникабельность, опыт работы с Excel, знание украинского и английского (B1+), опыт поиска или общения с клиентами, ответственность..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Базовые вопросы для собеседования (по одному в строке)</label>
+          <textarea id="newVacQuestions" rows="4" placeholder="Почему вас интересует работа в рекрутинге?&#10;Расскажите про ваш опыт общения с людьми/клиентами.&#10;Какой у вас уровень Excel и английского?&#10;Какие ваши зарплатные ожидания?" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+      </div>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeModal('addVacancyModal')" class="px-4 py-2 text-sm font-medium rounded-xl text-slate-600 hover:bg-slate-200/70 transition">Отмена</button>
+        <button onclick="saveNewVacancy()" class="px-5 py-2 text-sm font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Создать вакансию</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Candidate -->
+  <div id="addCandidateModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg text-slate-900">Добавить кандидата</h3>
+          <p class="text-xs text-slate-500">Загрузите .pdf / .docx / .txt или вставьте текст — ИИ посчитает Match % и создаст вопросы</p>
+        </div>
+        <button onclick="closeModal('addCandidateModal')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scroll">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">ФИО кандидата *</label>
+            <input id="candName" type="text" placeholder="Хлопук Олег Андрійович" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Контакт (Telegram / Email / Тел.) *</label>
+            <input id="candContact" type="text" placeholder="@username или email" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Вакансия *</label>
+          <div class="flex gap-2">
+            <select id="candVacancySelect" class="flex-1 px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            <input id="candVacancyCustom" type="text" placeholder="...или введите новую" class="w-1/2 px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-sm font-medium text-slate-700">Резюме кандидата *</label>
+            <span id="fileParseStatus" class="text-xs font-medium text-indigo-600"></span>
+          </div>
+          <label class="flex items-center justify-center gap-2 w-full px-4 py-3 mb-2.5 border-2 border-dashed border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/40 rounded-xl cursor-pointer transition text-sm text-slate-600">
+            <i class="fa-solid fa-cloud-arrow-up text-indigo-500"></i>
+            <span>Загрузить файл (<strong>.pdf</strong>, <strong>.docx</strong>, <strong>.txt</strong>)</span>
+            <input id="resumeFileInput" type="file" accept=".pdf,.docx,.txt" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+          <textarea id="candResumeText" rows="7" placeholder="После загрузки файла текст появится здесь автоматически. Также можно вставить текст вручную (Ctrl+V)." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 custom-scroll"></textarea>
+        </div>
+      </div>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <span id="analyzeModeHint" class="text-xs text-slate-500"></span>
+        <div class="flex gap-2">
+          <button onclick="closeModal('addCandidateModal')" class="px-4 py-2 text-sm font-medium rounded-xl text-slate-600 hover:bg-slate-200/70 transition">Отмена</button>
+          <button id="analyzeBtn" onclick="analyzeAndSaveCandidate()" class="px-5 py-2 text-sm font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-2 transition">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Анализировать через ИИ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Candidate Detail / Interview Table -->
+  <div id="candidateDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <h3 id="detName" class="font-bold text-xl text-slate-900"></h3>
+            <select id="detStatusSelect" onchange="updateCandidateStatus(this.value)" class="text-xs font-medium px-2.5 py-1 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Новый">Новый</option>
+              <option value="Назначено интервью">Назначено интервью</option>
+              <option value="Прошёл интервью">Прошёл интервью</option>
+              <option value="Оффер">Оффер</option>
+              <option value="Отказ">Отказ</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-4 text-xs text-slate-500 mt-1.5 flex-wrap">
+            <span id="detContact"></span>
+            <span id="detVacancy" class="text-indigo-600 font-medium"></span>
+            <span id="detEngineBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"></span>
+          </div>
+        </div>
+        <button onclick="closeModal('candidateDetailModal')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scroll space-y-6 flex-1">
+        <!-- Match Score + Strengths/Gaps -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col items-center justify-center text-center">
+            <p class="text-xs font-medium uppercase tracking-wider text-slate-500 mb-1">Соответствие вакансии</p>
+            <div id="detScore" class="text-5xl font-extrabold text-indigo-600">0%</div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden mt-3">
+              <div id="detScoreBar" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="md:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+            <div>
+              <h4 class="text-sm font-semibold text-emerald-700 flex items-center gap-1.5 mb-1">
+                <i class="fa-regular fa-thumbs-up"></i> Сильные стороны
+              </h4>
+              <p id="detStrengths" class="text-sm text-slate-700"></p>
+            </div>
+            <div class="border-t border-slate-100 pt-3">
+              <h4 class="text-sm font-semibold text-amber-700 flex items-center gap-1.5 mb-1">
+                <i class="fa-solid fa-triangle-exclamation"></i> Пробелы / Риски
+              </h4>
+              <p id="detGaps" class="text-sm text-slate-700"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interview Questions Table -->
+        <div>
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <h4 class="font-bold text-slate-900">Таблица вопросов для собеседования</h4>
+              <p class="text-xs text-slate-500">Базовые вопросы вакансии + уточняющие вопросы от ИИ. Заметки сохраняются автоматически.</p>
+            </div>
+            <button onclick="showMeetStub()" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-video text-slate-400"></i>
+              <span>Загрузить транскрипцию Google Meet</span>
+            </button>
+          </div>
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                  <th class="py-2.5 px-4 w-32">Источник</th>
+                  <th class="py-2.5 px-4">Вопрос для кандидата</th>
+                  <th class="py-2.5 px-4 w-2/5">Ответ / Заметка рекрутера</th>
+                </tr>
+              </thead>
+              <tbody id="detQuestionsBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Raw Resume collapsible -->
+        <details class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <summary class="text-sm font-semibold text-slate-700 cursor-pointer select-none">Показать исходный текст резюме</summary>
+          <pre id="detResumeText" class="mt-3 text-xs text-slate-600 whitespace-pre-wrap font-sans max-h-60 overflow-y-auto custom-scroll"></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Gemini API Settings -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-key text-indigo-600"></i>
+          <h3 class="font-bold text-lg text-slate-900">Настройки Gemini API</h3>
+        </div>
+        <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Вставь свой ключ от <strong>Google AI Studio (Gemini API)</strong> — он сохранится только локально в твоём браузере (<code>localStorage</code>) и никуда не передаётся, кроме официального API Google. Без ключа работает умный локальный анализатор (с поддержкой УКР/РУС/ENG).
+        </p>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Gemini API Key</label>
+          <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Модель Gemini</label>
+          <select id="apiModelSelect" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="gemini-2.0-flash">gemini-2.0-flash (быстрая и бесплатная)</option>
+            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+            <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+          </select>
+        </div>
+        <div id="apiTestStatus" class="text-xs hidden rounded-lg p-2.5"></div>
+      </div>
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button onclick="clearApiKey()" class="text-xs font-medium text-rose-600 hover:underline">Удалить ключ</button>
+        <div class="flex gap-2">
+          <button onclick="closeModal('settingsModal')" class="px-4 py-2 text-sm font-medium rounded-xl text-slate-600 hover:bg-slate-200/70 transition">Закрыть</button>
+          <button onclick="saveApiKey()" class="px-5 py-2 text-sm font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 max-w-sm">
+    <i id="toastIcon" class="fa-solid fa-circle-info text-indigo-400"></i>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // ================= PDF.JS SETUP =================
+    const isFileProtocol = window.location.protocol === 'file:';
+    if (isFileProtocol) {
+      document.getElementById('fileProtocolBanner').classList.remove('hidden');
+    }
+    if (window.pdfjsLib) {
+      if (!isFileProtocol) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+    }
+
+    // ================= DEFAULT DATA & STATE =================
+    const DEFAULT_VACANCIES = [
+      {
+        id: 'vac_recruiter_assist',
+        title: 'Помічник рекрутера',
+        requirements: 'Комунікабельність, відповідальність, проактивність, Excel, українська та англійська (B1+), досвід спілкування з клієнтами або людьми, інтерес до HR та рекрутингу.',
+        baseQuestions: [
+          'Чому вас цікавить робота саме в рекрутингу?',
+          'Розкажіть про свій досвід спілкування з клієнтами або кандидатами.',
+          'Який у вас рівень Excel та англійської мови?',
+          'Які ваші зарплатні очікування та коли готові стартувати?'
+        ]
+      }
+    ];
+
+    let vacancies = JSON.parse(localStorage.getItem('recruitai_vacancies') || 'null') || DEFAULT_VACANCIES;
+    let candidates = JSON.parse(localStorage.getItem('recruitai_candidates') || '[]');
+    let activeVacancyId = localStorage.getItem('recruitai_active_vac') || (vacancies[0] ? vacancies[0].id : null);
+    let currentDetailCandidateId = null;
+
+    function saveState() {
+      localStorage.setItem('recruitai_vacancies', JSON.stringify(vacancies));
+      localStorage.setItem('recruitai_candidates', JSON.stringify(candidates));
+      if (activeVacancyId) localStorage.setItem('recruitai_active_vac', activeVacancyId);
+    }
+
+    function getApiKey() {
+      return (localStorage.getItem('recruitai_gemini_key') || '').trim();
+    }
+
+    function getApiModel() {
+      return localStorage.getItem('recruitai_gemini_model') || 'gemini-2.0-flash';
+    }
+
+    function updateApiKeyIndicator() {
+      const hasKey = Boolean(getApiKey());
+      const dot = document.getElementById('apiKeyStatusDot');
+      const hint = document.getElementById('analyzeModeHint');
+      if (hasKey) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        dot.title = 'Gemini API ключ подключён';
+        if (hint) hint.innerHTML = '<span class="text-emerald-600 font-medium"><i class="fa-solid fa-bolt"></i> Режим: настоящий Gemini AI</span>';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        dot.title = 'Ключ не указан (локальный режим)';
+        if (hint) hint.innerHTML = '<span class="text-amber-600 font-medium"><i class="fa-solid fa-microchip"></i> Режим: локальный анализатор (без API)</span>';
+      }
+    }
+
+    // ================= TOAST & MODALS =================
+    function showToast(text, type = 'info') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      document.getElementById('toastText').textContent = text;
+      icon.className = type === 'success'
+        ? 'fa-solid fa-circle-check text-emerald-400'
+        : type === 'error'
+          ? 'fa-solid fa-circle-exclamation text-rose-400'
+          : 'fa-solid fa-circle-info text-indigo-400';
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 3500);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function showMeetStub() {
+      showToast('Заглушка на будущее: здесь можно будет загрузить транскрипцию Google Meet для повторного ИИ-анализа.', 'info');
+    }
+
+    function openSettingsModal() {
+      document.getElementById('apiKeyInput').value = getApiKey();
+      document.getElementById('apiModelSelect').value = getApiModel();
+      document.getElementById('apiTestStatus').classList.add('hidden');
+      openModal('settingsModal');
+    }
+
+    function saveApiKey() {
+      const key = document.getElementById('apiKeyInput').value.trim();
+      const model = document.getElementById('apiModelSelect').value;
+      if (key) {
+        localStorage.setItem('recruitai_gemini_key', key);
+      } else {
+        localStorage.removeItem('recruitai_gemini_key');
+      }
+      localStorage.setItem('recruitai_gemini_model', model);
+      updateApiKeyIndicator();
+      closeModal('settingsModal');
+      showToast(key ? 'Gemini API ключ сохранён!' : 'Ключ удалён — включён локальный режим.', 'success');
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem('recruitai_gemini_key');
+      document.getElementById('apiKeyInput').value = '';
+      updateApiKeyIndicator();
+      showToast('API ключ удалён.', 'info');
+    }
+
+    // ================= VACANCIES =================
+    function renderVacancies() {
+      const container = document.getElementById('vacancyTabs');
+      container.innerHTML = '';
+
+      if (!vacancies.length) {
+        document.getElementById('vacTitle').textContent = 'Нет вакансий';
+        document.getElementById('vacRequirements').textContent = 'Добавьте первую вакансию кнопкой выше.';
+        document.getElementById('vacCountBadge').textContent = '0 кандидатов';
+        document.getElementById('vacancyStats').textContent = 'Всего вакансий: 0';
+        renderCandidates();
+        return;
+      }
+
+      if (!vacancies.some(v => v.id === activeVacancyId)) {
+        activeVacancyId = vacancies[0].id;
+      }
+
+      vacancies.forEach(vac => {
+        const count = candidates.filter(c => c.vacancyId === vac.id).length;
+        const isActive = vac.id === activeVacancyId;
+        const btn = document.createElement('button');
+        btn.className = isActive
+          ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-sm flex items-center gap-2 transition'
+          : 'px-4 py-2 rounded-xl text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition';
+        btn.innerHTML = `<span>${escapeHtml(vac.title)}</span><span class="px-1.5 py-0.5 text-xs rounded-md ${isActive ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>`;
+        btn.onclick = () => {
+          activeVacancyId = vac.id;
+          saveState();
+          renderVacancies();
+        };
+        container.appendChild(btn);
+      });
+
+      const activeVac = vacancies.find(v => v.id === activeVacancyId);
+      const activeCount = candidates.filter(c => c.vacancyId === activeVacancyId).length;
+      document.getElementById('vacTitle').textContent = activeVac.title;
+      document.getElementById('vacRequirements').textContent = activeVac.requirements;
+      document.getElementById('vacCountBadge').textContent = `${activeCount} кандидат(ов)`;
+      document.getElementById('vacancyStats').textContent = `Всего вакансий: ${vacancies.length} • Всего кандидатов: ${candidates.length}`;
+      renderCandidates();
+    }
+
+    function openAddVacancyModal() {
+      document.getElementById('newVacTitle').value = '';
+      document.getElementById('newVacReqs').value = '';
+      document.getElementById('newVacQuestions').value = '';
+      openModal('addVacancyModal');
+    }
+
+    function saveNewVacancy() {
+      const title = document.getElementById('newVacTitle').value.trim();
+      const reqs = document.getElementById('newVacReqs').value.trim();
+      const qRaw = document.getElementById('newVacQuestions').value.trim();
+      if (!title || !reqs) {
+        showToast('Укажите название и требования вакансии.', 'error');
+        return;
+      }
+      const baseQuestions = qRaw
+        ? qRaw.split('\n').map(s => s.trim()).filter(Boolean)
+        : ['Расскажите о вашем релевантном опыте.', 'Какие ваши зарплатные ожидания?'];
+
+      const newVac = {
+        id: 'vac_' + Date.now(),
+        title,
+        requirements: reqs,
+        baseQuestions
+      };
+      vacancies.push(newVac);
+      activeVacancyId = newVac.id;
+      saveState();
+      closeModal('addVacancyModal');
+      renderVacancies();
+      showToast(`Вакансия «${title}» добавлена!`, 'success');
+    }
+
+    function deleteCurrentVacancy() {
+      if (!activeVacancyId) return;
+      const vac = vacancies.find(v => v.id === activeVacancyId);
+      if (!confirm(`Удалить вакансию «${vac.title}» и всех её кандидатов?`)) return;
+      vacancies = vacancies.filter(v => v.id !== activeVacancyId);
+      candidates = candidates.filter(c => c.vacancyId !== activeVacancyId);
+      activeVacancyId = vacancies[0] ? vacancies[0].id : null;
+      saveState();
+      renderVacancies();
+      showToast('Вакансия удалена.', 'info');
+    }
+
+    // ================= CANDIDATES & FILE PARSING =================
+    function openAddCandidateModal() {
+      document.getElementById('candName').value = '';
+      document.getElementById('candContact').value = '';
+      document.getElementById('candVacancyCustom').value = '';
+      document.getElementById('candResumeText').value = '';
+      document.getElementById('resumeFileInput').value = '';
+      document.getElementById('fileParseStatus').textContent = '';
+
+      const select = document.getElementById('candVacancySelect');
+      select.innerHTML = vacancies.map(v => `<option value="${v.id}" ${v.id === activeVacancyId ? 'selected' : ''}>${escapeHtml(v.title)}</option>`).join('');
+      updateApiKeyIndicator();
+      openModal('addCandidateModal');
+    }
+
+    async function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('fileParseStatus');
+      const textarea = document.getElementById('candResumeText');
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      statusEl.className = 'text-xs font-medium text-indigo-600';
+      statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Читаем ${escapeHtml(file.name)}...`;
+
+      try {
+        let extractedText = '';
+
+        if (ext === 'txt') {
+          extractedText = await file.text();
+        } else if (ext === 'pdf') {
+          if (!window.pdfjsLib) {
+            throw new Error('Библиотека pdf.js не загрузилась. Проверь интернет или вставь текст вручную.');
+          }
+          const arrayBuffer = await file.arrayBuffer();
+          const loadingTask = pdfjsLib.getDocument({
+            data: new Uint8Array(arrayBuffer),
+            disableWorker: isFileProtocol
+          });
+          const pdf = await loadingTask.promise;
+          const pagesText = [];
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            const strings = content.items.map(item => item.str);
+            pagesText.push(strings.join(' '));
+          }
+          extractedText = pagesText.join('\n\n').replace(/[ \t]{2,}/g, ' ').trim();
+          if (!extractedText) {
+            throw new Error('В PDF не найден текстовый слой (похоже на скан/картинку). Вставь текст вручную.');
+          }
+        } else if (ext === 'docx') {
+          if (!window.mammoth) {
+            throw new Error('Библиотека mammoth.js не загрузилась. Проверь интернет или вставь текст вручную.');
+          }
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await mammoth.extractRawText({ arrayBuffer });
+          extractedText = (result.value || '').trim();
+          if (!extractedText) {
+            throw new Error('Не удалось извлечь текст из DOCX.');
+          }
+        } else {
+          throw new Error(`Формат .${ext} не поддерживается. Загрузи .pdf, .docx или .txt.`);
+        }
+
+        textarea.value = extractedText;
+        statusEl.className = 'text-xs font-medium text-emerald-600';
+        statusEl.innerHTML = `<i class="fa-solid fa-check"></i> Прочитано (${extractedText.length} симв.)`;
+      } catch (err) {
+        console.error(err);
+        statusEl.className = 'text-xs font-medium text-rose-600';
+        statusEl.textContent = 'Ошибка чтения файла';
+        showToast(err.message || 'Не удалось прочитать файл', 'error');
+      }
+    }
+
+    // ================= UNICODE-SAFE LOCAL FALLBACK ANALYZER =================
+    const STOP_WORDS = new Set([
+      // Russian
+      'для','или','как','что','это','при','без','под','над','про','все','уже','так','еще','ещё','быть','есть','был','была','были','опыт','работы','работа','год','года','лет','уровень','знание','навыки','умение',
+      // Ukrainian
+      'або','якщо','що','це','для','при','без','під','над','про','всі','усі','вже','так','ще','бути','є','був','була','були','досвід','роботи','робота','рік','роки','років','рівень','знання','навички','вміння','також','міста','україни','україна','київ','дніпро',
+      // English
+      'the','and','for','with','from','that','this','have','has','will','are','was','were','skills','experience','work','years','year','level','knowledge'
+    ]);
+
+    function extractWordsUnicode(text) {
+      // Correctly preserves Ukrainian і, ї, є, ґ, Russian and English letters
+      const matches = (text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+      return matches.filter(w => w.length >= 3 && !STOP_WORDS.has(w));
+    }
+
+    function stemPrefix(word) {
+      if (word.length <= 4) return word;
+      return word.slice(0, Math.max(4, word.length - 2));
+    }
+
+    function localAnalyzeResume(vacancy, resumeText) {
+      const reqWords = Array.from(new Set(extractWordsUnicode(vacancy.title + ' ' + vacancy.requirements)));
+      const resWords = extractWordsUnicode(resumeText);
+      const resStems = new Set(resWords.map(stemPrefix));
+      const resLower = resumeText.toLowerCase();
+
+      const matched = [];
+      const missing = [];
+
+      reqWords.forEach(rw => {
+        const stem = stemPrefix(rw);
+        if (resLower.includes(rw) || resStems.has(stem)) {
+          matched.push(rw);
+        } else {
+          missing.push(rw);
+        }
+      });
+
+      const rawRatio = reqWords.length ? matched.length / reqWords.length : 0.5;
+      const lengthBonus = Math.min(12, Math.floor(resumeText.length / 200));
+      const score = Math.max(15, Math.min(98, Math.round(rawRatio * 88 + lengthBonus)));
+
+      const strengths = matched.length
+        ? `Знайдено збіги за ключовими вимогами вакансії: ${matched.slice(0, 8).join(', ')}. Загальний обсяг резюме дозволяє оцінити профіль.`
+        : 'Резюме містить базовий опис досвіду, але прямих збігів за ключовими словами вакансії мало.';
+
+      const gaps = missing.length
+        ? `У резюме явно не розкриті або рідко згадуються: ${missing.slice(0, 7).join(', ')}. Варто уточнити практичний рівень на співбесіді.`
+        : 'Критичних прогалин за ключовими вимогами не виявлено.';
+
+      // Build smart follow-up questions from short lines / facts in resume
+      const lines = resumeText.split(/\n|\./).map(s => s.trim()).filter(s => s.length > 25 && s.length < 180);
+      const aiQuestions = [];
+      for (const line of lines) {
+        if (/(досвід|опыт|працюв|работ|волонтер|курс|сертифік|проєкт|проект|аналіз|анализ|клієнт|клиент|продаж|excel|sql|python|hr|рекрут)/i.test(line)) {
+          const shortQuote = line.length > 90 ? line.slice(0, 90) + '...' : line;
+          aiQuestions.push(`У резюме ви згадували: «${shortQuote}». Розкажіть, будь ласка, детальніше про ваші задачі та результат.`);
+          if (aiQuestions.length >= 3) break;
+        }
+      }
+      if (!aiQuestions.length) {
+        aiQuestions.push('Які з ваших попередніх проєктів чи завдань ви вважаєте найскладнішими і чому?');
+        aiQuestions.push('Що саме вас найбільше приваблює у цій вакансії та які навички ви хотіли б розвинути?');
+      }
+
+      return {
+        score,
+        strengths,
+        gaps,
+        aiQuestions,
+        engine: 'Локальный режим (без API)'
+      };
+    }
+
+    // ================= REAL GEMINI API ANALYZER =================
+    async function geminiAnalyzeResume(vacancy, resumeText, apiKey, model) {
+      const prompt = `Ты опытный HR-аналитик и рекрутер. Проанализируй резюме кандидата относительно вакансии и ответь СТРОГО в формате JSON без markdown-блоков.
+Язык ответа: определи язык резюме или вакансии (украинский или русский) и пиши на нём.
+
+ВАКАНСИЯ: ${vacancy.title}
+ТРЕБОВАНИЯ: ${vacancy.requirements}
+
+РЕЗЮМЕ КАНДИДАТА:
+${resumeText}
+
+Верни JSON строго такой структуры:
+{
+  "score": число от 0 до 100 (объективный процент соответствия вакансии),
+  "strengths": "2-3 предложения о сильных сторонах кандидата именно под эту вакансию",
+  "gaps": "1-2 предложения о пробелах, рисках или чего не хватает в резюме",
+  "aiQuestions": [
+    "Конкретный уточняющий вопрос 1 (например: в резюме кратко упомянуто X, расскажите подробнее...)",
+    "Конкретный уточняющий вопрос 2",
+    "Конкретный уточняющий вопрос 3"
+  ]
+}`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2 }
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Ошибка Gemini API (${res.status}): проверь правильность ключа.`);
+      }
+
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+      const parsed = JSON.parse(cleaned);
+
+      return {
+        score: Math.max(0, Math.min(100, Number(parsed.score) || 50)),
+        strengths: String(parsed.strengths || ''),
+        gaps: String(parsed.gaps || ''),
+        aiQuestions: Array.isArray(parsed.aiQuestions) ? parsed.aiQuestions.map(String) : [],
+        engine: `Gemini AI (${model})`
+      };
+    }
+
+    async function analyzeAndSaveCandidate() {
+      const name = document.getElementById('candName').value.trim();
+      const contact = document.getElementById('candContact').value.trim();
+      const customVac = document.getElementById('candVacancyCustom').value.trim();
+      let vacId = document.getElementById('candVacancySelect').value;
+      const resumeText = document.getElementById('candResumeText').value.trim();
+
+      if (!name || !contact || !resumeText) {
+        showToast('Заполните ФИО, контакт и текст резюме.', 'error');
+        return;
+      }
+
+      if (customVac) {
+        const existing = vacancies.find(v => v.title.toLowerCase() === customVac.toLowerCase());
+        if (existing) {
+          vacId = existing.id;
+        } else {
+          const newVac = {
+            id: 'vac_' + Date.now(),
+            title: customVac,
+            requirements: customVac,
+            baseQuestions: ['Расскажите о вашем релевантном опыте.', 'Какие ваши зарплатные ожидания?']
+          };
+          vacancies.push(newVac);
+          vacId = newVac.id;
+        }
+      }
+
+      const vacancy = vacancies.find(v => v.id === vacId);
+      if (!vacancy) {
+        showToast('Сначала выберите или создайте вакансию.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('analyzeBtn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Анализируем...</span>`;
+
+      try {
+        const apiKey = getApiKey();
+        let analysis;
+        if (apiKey) {
+          try {
+            analysis = await geminiAnalyzeResume(vacancy, resumeText, apiKey, getApiModel());
+          } catch (apiErr) {
+            showToast(apiErr.message + ' Переключаюсь на локальный режим.', 'error');
+            analysis = localAnalyzeResume(vacancy, resumeText);
+          }
+        } else {
+          analysis = localAnalyzeResume(vacancy, resumeText);
+        }
+
+        const questions = [
+          ...vacancy.baseQuestions.map(q => ({ source: 'Базовый', question: q, note: '' })),
+          ...analysis.aiQuestions.map(q => ({ source: 'ИИ', question: q, note: '' }))
+        ];
+
+        const newCand = {
+          id: 'cand_' + Date.now(),
+          vacancyId: vacancy.id,
+          name,
+          contact,
+          resumeText,
+          score: analysis.score,
+          strengths: analysis.strengths,
+          gaps: analysis.gaps,
+          engine: analysis.engine,
+          status: 'Новый',
+          questions,
+          createdAt: new Date().toISOString()
+        };
+
+        candidates.push(newCand);
+        activeVacancyId = vacancy.id;
+        saveState();
+        closeModal('addCandidateModal');
+        renderVacancies();
+        showToast(`Кандидат добавлен! Match: ${newCand.score}%`, 'success');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    // ================= RENDER TABLE & DETAILS =================
+    function scoreBadgeClass(score) {
+      if (score >= 75) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (score >= 50) return 'bg-amber-50 text-amber-700 border-amber-200';
+      return 'bg-rose-50 text-rose-700 border-rose-200';
+    }
+
+    function renderCandidates() {
+      const tbody = document.getElementById('candidatesTableBody');
+      const empty = document.getElementById('emptyCandidates');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sort = document.getElementById('sortSelect').value;
+
+      let list = candidates.filter(c => c.vacancyId === activeVacancyId);
+      if (query) {
+        list = list.filter(c => c.name.toLowerCase().includes(query) || c.contact.toLowerCase().includes(query));
+      }
+
+      if (sort === 'score_desc') list.sort((a, b) => b.score - a.score);
+      else if (sort === 'score_asc') list.sort((a, b) => a.score - b.score);
+      else list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+      if (!list.length) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = list.map(c => {
+        const aiCount = (c.questions || []).filter(q => q.source === 'ИИ').length;
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-5">
+              <div class="font-semibold text-slate-900">${escapeHtml(c.name)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(c.contact)}</div>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${scoreBadgeClass(c.score)}">
+                ${c.score}%
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">${escapeHtml(c.status)}</span>
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(c.engine || 'Локальный')}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-600">${aiCount} шт.</td>
+            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <button onclick="openCandidateDetail('${c.id}')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 mr-1.5 transition">
+                Карточка и вопросы
+              </button>
+              <button onclick="deleteCandidate('${c.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="Удалить">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openCandidateDetail(id) {
+      const cand = candidates.find(c => c.id === id);
+      if (!cand) return;
+      const vac = vacancies.find(v => v.id === cand.vacancyId);
+      currentDetailCandidateId = id;
+
+      document.getElementById('detName').textContent = cand.name;
+      document.getElementById('detContact').innerHTML = `<i class="fa-solid fa-at text-slate-400"></i> ${escapeHtml(cand.contact)}`;
+      document.getElementById('detVacancy').innerHTML = `<i class="fa-solid fa-briefcase"></i> ${escapeHtml(vac ? vac.title : 'Вакансия')}`;
+      document.getElementById('detEngineBadge').textContent = cand.engine || 'Локальный режим';
+      document.getElementById('detStatusSelect').value = cand.status;
+
+      document.getElementById('detScore').textContent = `${cand.score}%`;
+      const bar = document.getElementById('detScoreBar');
+      bar.style.width = `${cand.score}%`;
+      bar.className = `h-full rounded-full transition-all duration-500 ${cand.score >= 75 ? 'bg-emerald-500' : cand.score >= 50 ? 'bg-amber-500' : 'bg-rose-500'}`;
+
+      document.getElementById('detStrengths').textContent = cand.strengths;
+      document.getElementById('detGaps').textContent = cand.gaps;
+      document.getElementById('detResumeText').textContent = cand.resumeText;
+
+      const qBody = document.getElementById('detQuestionsBody');
+      qBody.innerHTML = (cand.questions || []).map((q, idx) => `
+        <tr>
+          <td class="py-3 px-4 align-top">
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-md ${q.source === 'ИИ' ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-slate-100 text-slate-600'}">
+              ${q.source === 'ИИ' ? '<i class="fa-solid fa-sparkles mr-1"></i>ИИ' : 'Базовый'}
+            </span>
+          </td>
+          <td class="py-3 px-4 align-top text-slate-800">${escapeHtml(q.question)}</td>
+          <td class="py-3 px-4 align-top">
+            <textarea oninput="saveQuestionNote(${idx}, this.value)" rows="2" placeholder="Заметка рекрутера..." class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(q.note || '')}</textarea>
+          </td>
+        </tr>
+      `).join('');
+
+      openModal('candidateDetailModal');
+    }
+
+    function updateCandidateStatus(status) {
+      const cand = candidates.find(c => c.id === currentDetailCandidateId);
+      if (!cand) return;
+      cand.status = status;
+      saveState();
+      renderCandidates();
+    }
+
+    function saveQuestionNote(idx, value) {
+      const cand = candidates.find(c => c.id === currentDetailCandidateId);
+      if (!cand || !cand.questions[idx]) return;
+      cand.questions[idx].note = value;
+      saveState();
+    }
+
+    function deleteCandidate(id) {
+      if (!confirm('Удалить кандидата из базы?')) return;
+      candidates = candidates.filter(c => c.id !== id);
+      saveState();
+      renderVacancies();
+      showToast('Кандидат удалён.', 'info');
+    }
+
+    // ================= EXCEL EXPORT =================
+    function exportToExcel() {
+      if (!candidates.length) {
+        showToast('В базе пока нет кандидатов для экспорта.', 'info');
+        return;
+      }
+      const rows = candidates.map(c => {
+        const vac = vacancies.find(v => v.id === c.vacancyId);
+        const notes = (c.questions || [])
+          .filter(q => q.note && q.note.trim())
+          .map(q => `[${q.source}] ${q.question} -> ${q.note}`)
+          .join('\n');
+        return {
+          'Вакансия': vac ? vac.title : '',
+          'ФИО кандидата': c.name,
+          'Контакт': c.contact,
+          'Match %': c.score,
+          'Статус': c.status,
+          'Режим анализа': c.engine || '',
+          'Сильные стороны': c.strengths,
+          'Пробелы / Риски': c.gaps,
+          'Заметки с интервью': notes,
+          'Дата добавления': c.createdAt ? c.createdAt.slice(0, 10) : ''
+        };
+      });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Кандидаты');
+      XLSX.writeFile(wb, `RecruitAI_export_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('Excel-файл успешно скачан!', 'success');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[m]));
+    }
+
+    // Init
+    updateApiKeyIndicator();
+    renderVacancies();
+  </script>
+</body>
+</html>
