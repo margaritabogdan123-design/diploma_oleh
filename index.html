@@ -21,129 +21,209 @@
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex">
 
-  <!-- Top Navbar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-          <i class="fa-solid fa-sparkles"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-lg leading-tight text-slate-900">RecruitAI</h1>
-          <p class="text-xs text-slate-500">База вакансий и ИИ-анализ резюме</p>
-        </div>
+  <!-- LEFT SIDEBAR -->
+  <aside class="w-64 bg-white border-r border-slate-200 flex flex-col shrink-0 h-screen sticky top-0">
+    <!-- Brand -->
+    <div class="p-5 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm text-lg">
+        <i class="fa-solid fa-sparkles"></i>
+      </div>
+      <div>
+        <h1 class="font-bold text-lg leading-tight text-slate-900">RecruitAI</h1>
+        <p class="text-xs text-slate-500">База и ИИ-скоринг</p>
+      </div>
+    </div>
+
+    <!-- Add Vacancy CTA -->
+    <div class="px-4 mb-5">
+      <button onclick="openAddVacancyModal()" class="w-full py-2.5 px-4 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center gap-2 shadow-sm transition">
+        <i class="fa-solid fa-plus"></i>
+        <span>Добавить вакансию</span>
+      </button>
+    </div>
+
+    <!-- Navigation -->
+    <div class="flex-1 overflow-y-auto custom-scroll px-3 space-y-6">
+      <div>
+        <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Навигация</p>
+        <button id="navAllBtn" onclick="selectVacancy('__all__')" class="w-full px-3 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between transition">
+          <span class="flex items-center gap-2.5">
+            <i class="fa-solid fa-layer-group w-4 text-center"></i>
+            <span>Все кандидаты</span>
+          </span>
+          <span id="navAllCount" class="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-600 font-semibold">0</span>
+        </button>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3">
-        <button onclick="openSettingsModal()" class="px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
+      <div>
+        <div class="px-3 flex items-center justify-between mb-2">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Вакансии</p>
+          <span id="sidebarVacTotal" class="text-xs font-semibold text-slate-400">0</span>
+        </div>
+        <div id="sidebarVacanciesList" class="space-y-1"></div>
+      </div>
+    </div>
+
+    <!-- API Key Button at bottom of sidebar -->
+    <div class="p-4 border-t border-slate-200">
+      <button onclick="openSettingsModal()" class="w-full px-3 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-between transition">
+        <span class="flex items-center gap-2">
           <i class="fa-solid fa-key text-indigo-600"></i>
-          <span class="hidden sm:inline">Gemini API ключ</span>
-          <span id="apiKeyStatusDot" class="w-2 h-2 rounded-full bg-amber-400" title="Ключ не указан (работает локальный режим)"></span>
-        </button>
+          <span>Gemini API ключ</span>
+        </span>
+        <span id="apiKeyStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400" title="Локальный режим (без API)"></span>
+      </button>
+    </div>
+  </aside>
 
-        <button onclick="exportToExcel()" class="px-3 py-2 text-sm font-medium rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center gap-2 transition">
-          <i class="fa-solid fa-file-excel"></i>
-          <span class="hidden sm:inline">Экспорт в Excel</span>
+  <!-- MAIN AREA -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 px-6 lg:px-8 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="min-w-0">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h2 id="pageTitle" class="text-2xl font-extrabold text-slate-900 truncate">Все кандидаты</h2>
+          <span id="pageBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 hidden"></span>
+        </div>
+        <p class="text-sm text-slate-500 mt-0.5">Сравнение кандидатов, ИИ-анализ резюме и таблица вопросов для собеседования.</p>
+      </div>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button onclick="exportToExcel()" class="px-4 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
+          <i class="fa-solid fa-download text-slate-500"></i>
+          <span>Выгрузить в Excel</span>
         </button>
-
-        <button onclick="openAddVacancyModal()" class="px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
-          <i class="fa-solid fa-briefcase"></i>
-          <span class="hidden sm:inline">Добавить вакансию</span>
-        </button>
-
-        <button onclick="openAddCandidateModal()" class="px-4 py-2 text-sm font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2 shadow-sm transition">
+        <button onclick="openAddCandidateModal()" class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 shadow-sm transition">
           <i class="fa-solid fa-user-plus"></i>
           <span>Добавить кандидата</span>
         </button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <!-- Main Content -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+    <!-- Scrollable Content -->
+    <main class="p-6 lg:p-8 space-y-6 flex-1">
 
-    <!-- Notice Banner if opened via file:// -->
-    <div id="fileProtocolBanner" class="hidden mb-5 bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-sm text-amber-800 flex items-start gap-3">
-      <i class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-600"></i>
-      <div>
-        <strong>Локальный режим (<code>file://</code>):</strong> включён встроенный обход блокировки <code>pdf.js</code>. Если какой-то PDF всё равно не прочитается в Chrome из-за жёстких настроек безопасности, просто открой файл через <strong>VS Code → Live Server</strong> или залей на <strong>GitHub Pages</strong>.
+      <!-- Notice Banner if opened via file:// -->
+      <div id="fileProtocolBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-800 flex items-center gap-2.5">
+        <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+        <span>Локальный режим (<code>file://</code>): включён обход блокировки <code>pdf.js</code>. Для 100% стабильной работы PDF можно открыть через <strong>VS Code → Live Server</strong> или залить на <strong>GitHub Pages</strong>.</span>
       </div>
-    </div>
 
-    <!-- Vacancies Tabs -->
-    <div class="mb-6">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-500">Вакансии</h2>
-        <span id="vacancyStats" class="text-xs text-slate-500"></span>
-      </div>
-      <div id="vacancyTabs" class="flex flex-wrap gap-2"></div>
-    </div>
-
-    <!-- Active Vacancy Summary Card -->
-    <div id="activeVacancyCard" class="bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-sm">
-      <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
-        <div class="space-y-2 max-w-3xl">
-          <div class="flex items-center gap-3 flex-wrap">
-            <h3 id="vacTitle" class="text-xl font-bold text-slate-900">Выберите вакансию</h3>
-            <span id="vacCountBadge" class="px-2.5 py-0.5 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">0 кандидатов</span>
+      <!-- 4 KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-3">
+            <span>Кандидатов в выборке</span>
+            <i class="fa-solid fa-users text-indigo-500 text-sm"></i>
           </div>
-          <p id="vacRequirements" class="text-sm text-slate-600 whitespace-pre-line"></p>
+          <div id="kpiCount" class="text-3xl font-extrabold text-slate-900">0</div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button onclick="showMeetStub()" class="px-3 py-2 text-xs font-medium rounded-lg border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center gap-2 transition" title="Заглушка на будущее">
-            <i class="fa-solid fa-video text-slate-400"></i>
-            <span>Загрузить транскрипцию Google Meet</span>
-          </button>
-          <button onclick="deleteCurrentVacancy()" class="px-2.5 py-2 text-xs font-medium rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 transition" title="Удалить вакансию">
-            <i class="fa-solid fa-trash-can"></i>
-          </button>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-3">
+            <span>Средний Match ИИ</span>
+            <i class="fa-solid fa-bullseye text-emerald-500 text-sm"></i>
+          </div>
+          <div id="kpiAvgMatch" class="text-3xl font-extrabold text-slate-900">0%</div>
         </div>
-      </div>
-    </div>
-
-    <!-- Candidates Table -->
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <h3 class="font-semibold text-slate-900">База кандидатов</h3>
-          <select id="sortSelect" onchange="renderCandidates()" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="score_desc">Сначала высокий Match %</option>
-            <option value="score_asc">Сначала низкий Match %</option>
-            <option value="date_desc">Сначала новые</option>
-          </select>
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-3">
+            <span>Рекомендованы (≥75%)</span>
+            <i class="fa-regular fa-circle-check text-emerald-500 text-sm"></i>
+          </div>
+          <div id="kpiRecommended" class="text-3xl font-extrabold text-slate-900">0</div>
         </div>
-        <div class="relative">
-          <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-          <input id="searchInput" oninput="renderCandidates()" type="text" placeholder="Поиск по имени или контакту..." class="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64" />
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-3">
+            <span>Базовых вопросов</span>
+            <i class="fa-regular fa-circle-question text-amber-500 text-sm"></i>
+          </div>
+          <div id="kpiBaseQuestions" class="text-3xl font-extrabold text-slate-900">0</div>
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
-              <th class="py-3 px-5 font-semibold">Кандидат</th>
-              <th class="py-3 px-4 font-semibold">Match %</th>
-              <th class="py-3 px-4 font-semibold">Статус</th>
-              <th class="py-3 px-4 font-semibold">Режим анализа</th>
-              <th class="py-3 px-4 font-semibold">Доп. вопросы ИИ</th>
-              <th class="py-3 px-5 font-semibold text-right">Действия</th>
-            </tr>
-          </thead>
-          <tbody id="candidatesTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
-        </table>
-      </div>
-      <div id="emptyCandidates" class="hidden py-14 text-center">
-        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl">
-          <i class="fa-regular fa-folder-open"></i>
+      <!-- Collapsible Active Vacancy Card -->
+      <div id="activeVacancyCard" class="hidden bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <!-- Header row (always visible) -->
+        <div class="px-6 py-4 flex items-center justify-between gap-4 border-b border-slate-100">
+          <button onclick="toggleVacancyCollapse()" class="flex items-center gap-2.5 text-left group min-w-0">
+            <i class="fa-solid fa-briefcase text-indigo-600"></i>
+            <span class="font-bold text-slate-900 text-base">Требования и описание вакансии</span>
+            <span id="collapseLabel" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full group-hover:bg-indigo-100 transition">
+              Свернуть
+            </span>
+            <i id="collapseIcon" class="fa-solid fa-chevron-up text-xs text-slate-400 transition-transform"></i>
+          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="showMeetStub()" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center gap-1.5 transition" title="Заглушка на будущее">
+              <i class="fa-solid fa-video text-slate-400"></i>
+              <span class="hidden md:inline">Транскрипция Google Meet</span>
+            </button>
+            <button onclick="deleteCurrentVacancy()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 transition" title="Удалить вакансию">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
         </div>
-        <p class="text-slate-600 font-medium">В этой вакансии пока нет кандидатов</p>
-        <p class="text-xs text-slate-400 mt-1">Нажмите «Добавить кандидата», загрузите PDF/DOCX/TXT или вставьте текст резюме.</p>
+
+        <!-- Collapsible Body -->
+        <div id="vacancyDetailsBody" class="px-6 py-5 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2">
+            <p id="vacRequirements" class="text-sm text-slate-600 whitespace-pre-line leading-relaxed"></p>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 h-fit">
+            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-2 mb-2.5">
+              <i class="fa-solid fa-list-check text-indigo-600"></i>
+              <span>Базовые вопросы для собеседования</span>
+            </h4>
+            <ul id="vacBaseQuestionsList" class="text-xs text-slate-600 space-y-1.5 list-disc list-inside"></ul>
+          </div>
+        </div>
       </div>
-    </div>
-  </main>
+
+      <!-- Candidates Table -->
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <h3 class="font-bold text-slate-900">База кандидатов</h3>
+            <select id="sortSelect" onchange="renderCandidates()" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="score_desc">Сначала высокий Match %</option>
+              <option value="score_asc">Сначала низкий Match %</option>
+              <option value="date_desc">Сначала новые</option>
+            </select>
+          </div>
+          <div class="relative">
+            <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input id="searchInput" oninput="renderCandidates()" type="text" placeholder="Поиск по имени или контакту..." class="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-6 font-semibold">Кандидат</th>
+                <th class="py-3 px-4 font-semibold" id="colVacancyHeader">Вакансия</th>
+                <th class="py-3 px-4 font-semibold">Match %</th>
+                <th class="py-3 px-4 font-semibold">Статус</th>
+                <th class="py-3 px-4 font-semibold">Режим</th>
+                <th class="py-3 px-4 font-semibold">Вопросы ИИ</th>
+                <th class="py-3 px-6 font-semibold text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="candidatesTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="emptyCandidates" class="hidden py-14 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-xl">
+            <i class="fa-regular fa-folder-open"></i>
+          </div>
+          <p class="text-slate-600 font-medium">Пока нет кандидатов</p>
+          <p class="text-xs text-slate-400 mt-1">Нажмите «Добавить кандидата», загрузите PDF/DOCX/TXT или вставьте текст резюме.</p>
+        </div>
+      </div>
+
+    </main>
+  </div>
 
   <!-- MODAL: Add Vacancy -->
   <div id="addVacancyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
@@ -151,7 +231,7 @@
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
         <div>
           <h3 class="font-bold text-lg text-slate-900">Добавить вакансию</h3>
-          <p class="text-xs text-slate-500">Появится отдельная вкладка со своими кандидатами</p>
+          <p class="text-xs text-slate-500">Появится отдельная вкладка слева со своими кандидатами</p>
         </div>
         <button onclick="closeModal('addVacancyModal')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
@@ -162,11 +242,11 @@
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Требования и ключевые навыки *</label>
-          <textarea id="newVacReqs" rows="4" placeholder="Например: коммуникабельность, опыт работы с Excel, знание украинского и английского (B1+), опыт поиска или общения с клиентами, ответственность..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <textarea id="newVacReqs" rows="4" placeholder="Лучше указывать именно требования (например: Excel, английский B1+, коммуникация с клиентами, HR, ответственность)..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Базовые вопросы для собеседования (по одному в строке)</label>
-          <textarea id="newVacQuestions" rows="4" placeholder="Почему вас интересует работа в рекрутинге?&#10;Расскажите про ваш опыт общения с людьми/клиентами.&#10;Какой у вас уровень Excel и английского?&#10;Какие ваши зарплатные ожидания?" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          <textarea id="newVacQuestions" rows="4" placeholder="Чи має досвід в рекрутингу?&#10;Де проживає?&#10;На яку зп розраховує?" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
       </div>
       <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
@@ -257,7 +337,6 @@
       </div>
 
       <div class="p-6 overflow-y-auto custom-scroll space-y-6 flex-1">
-        <!-- Match Score + Strengths/Gaps -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col items-center justify-center text-center">
             <p class="text-xs font-medium uppercase tracking-wider text-slate-500 mb-1">Соответствие вакансии</p>
@@ -282,7 +361,6 @@
           </div>
         </div>
 
-        <!-- Interview Questions Table -->
         <div>
           <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
             <div>
@@ -308,7 +386,6 @@
           </div>
         </div>
 
-        <!-- Raw Resume collapsible -->
         <details class="bg-slate-50 border border-slate-200 rounded-xl p-4">
           <summary class="text-sm font-semibold text-slate-700 cursor-pointer select-none">Показать исходный текст резюме</summary>
           <pre id="detResumeText" class="mt-3 text-xs text-slate-600 whitespace-pre-wrap font-sans max-h-60 overflow-y-auto custom-scroll"></pre>
@@ -329,7 +406,7 @@
       </div>
       <div class="p-6 space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
-          Вставь свой ключ от <strong>Google AI Studio (Gemini API)</strong> — он сохранится только локально в твоём браузере (<code>localStorage</code>) и никуда не передаётся, кроме официального API Google. Без ключа работает умный локальный анализатор (с поддержкой УКР/РУС/ENG).
+          Вставь свой ключ от <strong>Google AI Studio (Gemini API)</strong> — он сохранится только локально в твоём браузере. С ключом сайт анализирует резюме настоящей нейронкой и понимает смысл опыта, а без ключа работает улучшенный локальный анализатор.
         </p>
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Gemini API Key</label>
@@ -343,7 +420,6 @@
             <option value="gemini-1.5-pro">gemini-1.5-pro</option>
           </select>
         </div>
-        <div id="apiTestStatus" class="text-xs hidden rounded-lg p-2.5"></div>
       </div>
       <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
         <button onclick="clearApiKey()" class="text-xs font-medium text-rose-600 hover:underline">Удалить ключ</button>
@@ -367,10 +443,8 @@
     if (isFileProtocol) {
       document.getElementById('fileProtocolBanner').classList.remove('hidden');
     }
-    if (window.pdfjsLib) {
-      if (!isFileProtocol) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      }
+    if (window.pdfjsLib && !isFileProtocol) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
     // ================= DEFAULT DATA & STATE =================
@@ -380,44 +454,40 @@
         title: 'Помічник рекрутера',
         requirements: 'Комунікабельність, відповідальність, проактивність, Excel, українська та англійська (B1+), досвід спілкування з клієнтами або людьми, інтерес до HR та рекрутингу.',
         baseQuestions: [
-          'Чому вас цікавить робота саме в рекрутингу?',
-          'Розкажіть про свій досвід спілкування з клієнтами або кандидатами.',
-          'Який у вас рівень Excel та англійської мови?',
-          'Які ваші зарплатні очікування та коли готові стартувати?'
+          'Чи має досвід в рекрутингу?',
+          'Де проживає?',
+          'На яку зп розраховує?'
         ]
       }
     ];
 
     let vacancies = JSON.parse(localStorage.getItem('recruitai_vacancies') || 'null') || DEFAULT_VACANCIES;
     let candidates = JSON.parse(localStorage.getItem('recruitai_candidates') || '[]');
-    let activeVacancyId = localStorage.getItem('recruitai_active_vac') || (vacancies[0] ? vacancies[0].id : null);
+    let activeVacancyId = localStorage.getItem('recruitai_active_vac') || (vacancies[0] ? vacancies[0].id : '__all__');
+    let isVacancyCollapsed = JSON.parse(localStorage.getItem('recruitai_vac_collapsed') || 'false');
     let currentDetailCandidateId = null;
 
     function saveState() {
       localStorage.setItem('recruitai_vacancies', JSON.stringify(vacancies));
       localStorage.setItem('recruitai_candidates', JSON.stringify(candidates));
-      if (activeVacancyId) localStorage.setItem('recruitai_active_vac', activeVacancyId);
+      localStorage.setItem('recruitai_active_vac', activeVacancyId);
+      localStorage.setItem('recruitai_vac_collapsed', JSON.stringify(isVacancyCollapsed));
     }
 
-    function getApiKey() {
-      return (localStorage.getItem('recruitai_gemini_key') || '').trim();
-    }
-
-    function getApiModel() {
-      return localStorage.getItem('recruitai_gemini_model') || 'gemini-2.0-flash';
-    }
+    function getApiKey() { return (localStorage.getItem('recruitai_gemini_key') || '').trim(); }
+    function getApiModel() { return localStorage.getItem('recruitai_gemini_model') || 'gemini-2.0-flash'; }
 
     function updateApiKeyIndicator() {
       const hasKey = Boolean(getApiKey());
       const dot = document.getElementById('apiKeyStatusDot');
       const hint = document.getElementById('analyzeModeHint');
       if (hasKey) {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
         dot.title = 'Gemini API ключ подключён';
         if (hint) hint.innerHTML = '<span class="text-emerald-600 font-medium"><i class="fa-solid fa-bolt"></i> Режим: настоящий Gemini AI</span>';
       } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        dot.title = 'Ключ не указан (локальный режим)';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        dot.title = 'Локальный режим (без API)';
         if (hint) hint.innerHTML = '<span class="text-amber-600 font-medium"><i class="fa-solid fa-microchip"></i> Режим: локальный анализатор (без API)</span>';
       }
     }
@@ -447,18 +517,14 @@
     function openSettingsModal() {
       document.getElementById('apiKeyInput').value = getApiKey();
       document.getElementById('apiModelSelect').value = getApiModel();
-      document.getElementById('apiTestStatus').classList.add('hidden');
       openModal('settingsModal');
     }
 
     function saveApiKey() {
       const key = document.getElementById('apiKeyInput').value.trim();
       const model = document.getElementById('apiModelSelect').value;
-      if (key) {
-        localStorage.setItem('recruitai_gemini_key', key);
-      } else {
-        localStorage.removeItem('recruitai_gemini_key');
-      }
+      if (key) localStorage.setItem('recruitai_gemini_key', key);
+      else localStorage.removeItem('recruitai_gemini_key');
       localStorage.setItem('recruitai_gemini_model', model);
       updateApiKeyIndicator();
       closeModal('settingsModal');
@@ -472,46 +538,102 @@
       showToast('API ключ удалён.', 'info');
     }
 
-    // ================= VACANCIES =================
-    function renderVacancies() {
-      const container = document.getElementById('vacancyTabs');
-      container.innerHTML = '';
+    // ================= COLLAPSE VACANCY =================
+    function toggleVacancyCollapse() {
+      isVacancyCollapsed = !isVacancyCollapsed;
+      saveState();
+      applyVacancyCollapseUI();
+    }
 
-      if (!vacancies.length) {
-        document.getElementById('vacTitle').textContent = 'Нет вакансий';
-        document.getElementById('vacRequirements').textContent = 'Добавьте первую вакансию кнопкой выше.';
-        document.getElementById('vacCountBadge').textContent = '0 кандидатов';
-        document.getElementById('vacancyStats').textContent = 'Всего вакансий: 0';
-        renderCandidates();
-        return;
+    function applyVacancyCollapseUI() {
+      const body = document.getElementById('vacancyDetailsBody');
+      const label = document.getElementById('collapseLabel');
+      const icon = document.getElementById('collapseIcon');
+      if (isVacancyCollapsed) {
+        body.classList.add('hidden');
+        label.textContent = 'Развернуть';
+        icon.className = 'fa-solid fa-chevron-down text-xs text-slate-400 transition-transform';
+      } else {
+        body.classList.remove('hidden');
+        label.textContent = 'Свернуть';
+        icon.className = 'fa-solid fa-chevron-up text-xs text-slate-400 transition-transform';
+      }
+    }
+
+    // ================= SIDEBAR & VACANCIES =================
+    function selectVacancy(id) {
+      activeVacancyId = id;
+      saveState();
+      renderAll();
+    }
+
+    function renderAll() {
+      if (activeVacancyId !== '__all__' && !vacancies.some(v => v.id === activeVacancyId)) {
+        activeVacancyId = '__all__';
       }
 
-      if (!vacancies.some(v => v.id === activeVacancyId)) {
-        activeVacancyId = vacancies[0].id;
+      // Nav All button
+      const allBtn = document.getElementById('navAllBtn');
+      const isAll = activeVacancyId === '__all__';
+      allBtn.className = isAll
+        ? 'w-full px-3 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 flex items-center justify-between transition'
+        : 'w-full px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 flex items-center justify-between transition';
+      document.getElementById('navAllCount').textContent = candidates.length;
+      document.getElementById('sidebarVacTotal').textContent = vacancies.length;
+
+      // Sidebar list
+      const listEl = document.getElementById('sidebarVacanciesList');
+      listEl.innerHTML = vacancies.map(v => {
+        const count = candidates.filter(c => c.vacancyId === v.id).length;
+        const active = activeVacancyId === v.id;
+        return `
+          <button onclick="selectVacancy('${v.id}')" class="w-full px-3 py-2.5 rounded-xl text-sm flex items-center justify-between gap-2 transition ${active ? 'bg-indigo-50 text-indigo-700 font-semibold' : 'text-slate-600 hover:bg-slate-50 font-medium'}">
+            <span class="flex items-center gap-2.5 min-w-0">
+              <i class="fa-regular fa-folder w-4 text-center ${active ? 'text-indigo-600' : 'text-slate-400'}"></i>
+              <span class="truncate">${escapeHtml(v.title)}</span>
+            </span>
+            <span class="px-2 py-0.5 text-xs rounded-full shrink-0 ${active ? 'bg-indigo-100 text-indigo-700 font-bold' : 'bg-slate-100 text-slate-500'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Header & Active Vacancy Card
+      const vacCard = document.getElementById('activeVacancyCard');
+      const badge = document.getElementById('pageBadge');
+      const colVac = document.getElementById('colVacancyHeader');
+
+      if (isAll) {
+        document.getElementById('pageTitle').textContent = 'Все кандидаты';
+        badge.classList.add('hidden');
+        vacCard.classList.add('hidden');
+        colVac.classList.remove('hidden');
+      } else {
+        const vac = vacancies.find(v => v.id === activeVacancyId);
+        document.getElementById('pageTitle').textContent = vac.title;
+        badge.textContent = 'Вакансия';
+        badge.classList.remove('hidden');
+        vacCard.classList.remove('hidden');
+        colVac.classList.add('hidden');
+
+        document.getElementById('vacRequirements').textContent = vac.requirements;
+        document.getElementById('vacBaseQuestionsList').innerHTML = (vac.baseQuestions || [])
+          .map(q => `<li>${escapeHtml(q)}</li>`).join('');
+        applyVacancyCollapseUI();
       }
 
-      vacancies.forEach(vac => {
-        const count = candidates.filter(c => c.vacancyId === vac.id).length;
-        const isActive = vac.id === activeVacancyId;
-        const btn = document.createElement('button');
-        btn.className = isActive
-          ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-sm flex items-center gap-2 transition'
-          : 'px-4 py-2 rounded-xl text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition';
-        btn.innerHTML = `<span>${escapeHtml(vac.title)}</span><span class="px-1.5 py-0.5 text-xs rounded-md ${isActive ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>`;
-        btn.onclick = () => {
-          activeVacancyId = vac.id;
-          saveState();
-          renderVacancies();
-        };
-        container.appendChild(btn);
-      });
+      // KPIs
+      const scoped = isAll ? candidates : candidates.filter(c => c.vacancyId === activeVacancyId);
+      const avg = scoped.length ? Math.round(scoped.reduce((s, c) => s + c.score, 0) / scoped.length) : 0;
+      const rec = scoped.filter(c => c.score >= 75).length;
+      const baseQCount = isAll
+        ? vacancies.reduce((s, v) => s + (v.baseQuestions ? v.baseQuestions.length : 0), 0)
+        : ((vacancies.find(v => v.id === activeVacancyId)?.baseQuestions) || []).length;
 
-      const activeVac = vacancies.find(v => v.id === activeVacancyId);
-      const activeCount = candidates.filter(c => c.vacancyId === activeVacancyId).length;
-      document.getElementById('vacTitle').textContent = activeVac.title;
-      document.getElementById('vacRequirements').textContent = activeVac.requirements;
-      document.getElementById('vacCountBadge').textContent = `${activeCount} кандидат(ов)`;
-      document.getElementById('vacancyStats').textContent = `Всего вакансий: ${vacancies.length} • Всего кандидатов: ${candidates.length}`;
+      document.getElementById('kpiCount').textContent = scoped.length;
+      document.getElementById('kpiAvgMatch').textContent = `${avg}%`;
+      document.getElementById('kpiRecommended').textContent = rec;
+      document.getElementById('kpiBaseQuestions').textContent = baseQCount;
+
       renderCandidates();
     }
 
@@ -534,29 +656,25 @@
         ? qRaw.split('\n').map(s => s.trim()).filter(Boolean)
         : ['Расскажите о вашем релевантном опыте.', 'Какие ваши зарплатные ожидания?'];
 
-      const newVac = {
-        id: 'vac_' + Date.now(),
-        title,
-        requirements: reqs,
-        baseQuestions
-      };
+      const newVac = { id: 'vac_' + Date.now(), title, requirements: reqs, baseQuestions };
       vacancies.push(newVac);
       activeVacancyId = newVac.id;
+      isVacancyCollapsed = false;
       saveState();
       closeModal('addVacancyModal');
-      renderVacancies();
+      renderAll();
       showToast(`Вакансия «${title}» добавлена!`, 'success');
     }
 
     function deleteCurrentVacancy() {
-      if (!activeVacancyId) return;
+      if (activeVacancyId === '__all__') return;
       const vac = vacancies.find(v => v.id === activeVacancyId);
       if (!confirm(`Удалить вакансию «${vac.title}» и всех её кандидатов?`)) return;
       vacancies = vacancies.filter(v => v.id !== activeVacancyId);
       candidates = candidates.filter(c => c.vacancyId !== activeVacancyId);
-      activeVacancyId = vacancies[0] ? vacancies[0].id : null;
+      activeVacancyId = vacancies[0] ? vacancies[0].id : '__all__';
       saveState();
-      renderVacancies();
+      renderAll();
       showToast('Вакансия удалена.', 'info');
     }
 
@@ -587,40 +705,26 @@
 
       try {
         let extractedText = '';
-
         if (ext === 'txt') {
           extractedText = await file.text();
         } else if (ext === 'pdf') {
-          if (!window.pdfjsLib) {
-            throw new Error('Библиотека pdf.js не загрузилась. Проверь интернет или вставь текст вручную.');
-          }
+          if (!window.pdfjsLib) throw new Error('Библиотека pdf.js не загрузилась. Проверь интернет.');
           const arrayBuffer = await file.arrayBuffer();
-          const loadingTask = pdfjsLib.getDocument({
-            data: new Uint8Array(arrayBuffer),
-            disableWorker: isFileProtocol
-          });
-          const pdf = await loadingTask.promise;
+          const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer), disableWorker: isFileProtocol }).promise;
           const pagesText = [];
           for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
             const content = await page.getTextContent();
-            const strings = content.items.map(item => item.str);
-            pagesText.push(strings.join(' '));
+            pagesText.push(content.items.map(item => item.str).join(' '));
           }
           extractedText = pagesText.join('\n\n').replace(/[ \t]{2,}/g, ' ').trim();
-          if (!extractedText) {
-            throw new Error('В PDF не найден текстовый слой (похоже на скан/картинку). Вставь текст вручную.');
-          }
+          if (!extractedText) throw new Error('В PDF не найден текстовый слой (похоже на скан/картинку). Вставь текст вручную.');
         } else if (ext === 'docx') {
-          if (!window.mammoth) {
-            throw new Error('Библиотека mammoth.js не загрузилась. Проверь интернет или вставь текст вручную.');
-          }
+          if (!window.mammoth) throw new Error('Библиотека mammoth.js не загрузилась. Проверь интернет.');
           const arrayBuffer = await file.arrayBuffer();
           const result = await mammoth.extractRawText({ arrayBuffer });
           extractedText = (result.value || '').trim();
-          if (!extractedText) {
-            throw new Error('Не удалось извлечь текст из DOCX.');
-          }
+          if (!extractedText) throw new Error('Не удалось извлечь текст из DOCX.');
         } else {
           throw new Error(`Формат .${ext} не поддерживается. Загрузи .pdf, .docx или .txt.`);
         }
@@ -629,86 +733,69 @@
         statusEl.className = 'text-xs font-medium text-emerald-600';
         statusEl.innerHTML = `<i class="fa-solid fa-check"></i> Прочитано (${extractedText.length} симв.)`;
       } catch (err) {
-        console.error(err);
         statusEl.className = 'text-xs font-medium text-rose-600';
         statusEl.textContent = 'Ошибка чтения файла';
         showToast(err.message || 'Не удалось прочитать файл', 'error');
       }
     }
 
-    // ================= UNICODE-SAFE LOCAL FALLBACK ANALYZER =================
-    const STOP_WORDS = new Set([
-      // Russian
-      'для','или','как','что','это','при','без','под','над','про','все','уже','так','еще','ещё','быть','есть','был','была','были','опыт','работы','работа','год','года','лет','уровень','знание','навыки','умение',
-      // Ukrainian
-      'або','якщо','що','це','для','при','без','під','над','про','всі','усі','вже','так','ще','бути','є','був','була','були','досвід','роботи','робота','рік','роки','років','рівень','знання','навички','вміння','також','міста','україни','україна','київ','дніпро',
-      // English
+    // ================= SMARTER UNICODE LOCAL ANALYZER =================
+    const NOISE_WORDS = new Set([
+      // Russian & Ukrainian stop words
+      'для','или','как','что','это','при','без','под','над','про','все','уже','так','еще','ещё','быть','есть','был','была','были','опыт','работы','работа','год','года','лет','уровень','знание','навыки','умение','наш','наша','мы','вы','вам','вас',
+      'або','якщо','що','це','під','всі','усі','вже','ще','бути','був','була','були','досвід','роботи','робота','рік','роки','років','рівень','знання','навички','вміння','також','міста','україни','україна','українська','українські','київ','дніпро','місто','ми','ви','нам','вам','нас','вас','після','всіх','понад','протягом','більше',
+      // Job-board boilerplate noise (salaries, perks, company blurbs)
+      'грн','usd','eur','зп','зарплата','відрахувань','після','податків','vip','киев','львів','повна','зайнятість','стандартний','графік','офіс','дистанційно','сучасне','обладнання','соціальні','гарантії','укриття','безперебійний','інтернет','електронезалежність','переваги','перевага','вакансію','вакансія','компанія','компанії','розробляє','серійно','виробляє','автономні','системи','бойових','умовах','підрозділів','сил','оборони','асиметричну','полі','бою','незалежність','держави','industries','vyriy','tech','defense',
+      // English common
       'the','and','for','with','from','that','this','have','has','will','are','was','were','skills','experience','work','years','year','level','knowledge'
     ]);
 
-    function extractWordsUnicode(text) {
-      // Correctly preserves Ukrainian і, ї, є, ґ, Russian and English letters
-      const matches = (text || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
-      return matches.filter(w => w.length >= 3 && !STOP_WORDS.has(w));
+    function extractMeaningfulWords(text) {
+      const matches = (text || '').toLowerCase().match(/[\p{L}]+/gu) || [];
+      return matches.filter(w => w.length >= 4 && !NOISE_WORDS.has(w));
     }
 
     function stemPrefix(word) {
-      if (word.length <= 4) return word;
-      return word.slice(0, Math.max(4, word.length - 2));
+      return word.length <= 5 ? word : word.slice(0, Math.max(4, word.length - 3));
     }
 
     function localAnalyzeResume(vacancy, resumeText) {
-      const reqWords = Array.from(new Set(extractWordsUnicode(vacancy.title + ' ' + vacancy.requirements)));
-      const resWords = extractWordsUnicode(resumeText);
+      const reqWords = Array.from(new Set(extractMeaningfulWords(vacancy.requirements)));
+      const resWords = extractMeaningfulWords(resumeText);
       const resStems = new Set(resWords.map(stemPrefix));
       const resLower = resumeText.toLowerCase();
 
-      const matched = [];
-      const missing = [];
+      // Bonus for relevant recruitment/HR/communication keywords
+      const coreMatches = reqWords.filter(rw => resLower.includes(rw) || resStems.has(stemPrefix(rw)));
+      const missing = reqWords.filter(rw => !coreMatches.includes(rw));
 
-      reqWords.forEach(rw => {
-        const stem = stemPrefix(rw);
-        if (resLower.includes(rw) || resStems.has(stem)) {
-          matched.push(rw);
-        } else {
-          missing.push(rw);
-        }
-      });
+      const rawRatio = reqWords.length ? Math.min(1, coreMatches.length / Math.min(reqWords.length, 18)) : 0.5;
+      const lengthBonus = Math.min(18, Math.floor(resumeText.length / 180));
+      const score = Math.max(30, Math.min(96, Math.round(rawRatio * 74 + lengthBonus + 8)));
 
-      const rawRatio = reqWords.length ? matched.length / reqWords.length : 0.5;
-      const lengthBonus = Math.min(12, Math.floor(resumeText.length / 200));
-      const score = Math.max(15, Math.min(98, Math.round(rawRatio * 88 + lengthBonus)));
-
-      const strengths = matched.length
-        ? `Знайдено збіги за ключовими вимогами вакансії: ${matched.slice(0, 8).join(', ')}. Загальний обсяг резюме дозволяє оцінити профіль.`
-        : 'Резюме містить базовий опис досвіду, але прямих збігів за ключовими словами вакансії мало.';
+      const strengths = coreMatches.length
+        ? `Знайдено збіги за ключовими навичками: ${coreMatches.slice(0, 8).join(', ')}. Обсяг резюме достатній для попередньої оцінки.`
+        : 'Прямих збігів зі словами вакансії небагато — для точної оцінки за змістом підключи Gemini API ключ.';
 
       const gaps = missing.length
-        ? `У резюме явно не розкриті або рідко згадуються: ${missing.slice(0, 7).join(', ')}. Варто уточнити практичний рівень на співбесіді.`
-        : 'Критичних прогалин за ключовими вимогами не виявлено.';
+        ? `Варто уточнити на співбесіді: ${missing.slice(0, 6).join(', ')}.`
+        : 'Критичних прогалин не виявлено.';
 
-      // Build smart follow-up questions from short lines / facts in resume
       const lines = resumeText.split(/\n|\./).map(s => s.trim()).filter(s => s.length > 25 && s.length < 180);
       const aiQuestions = [];
       for (const line of lines) {
         if (/(досвід|опыт|працюв|работ|волонтер|курс|сертифік|проєкт|проект|аналіз|анализ|клієнт|клиент|продаж|excel|sql|python|hr|рекрут)/i.test(line)) {
-          const shortQuote = line.length > 90 ? line.slice(0, 90) + '...' : line;
-          aiQuestions.push(`У резюме ви згадували: «${shortQuote}». Розкажіть, будь ласка, детальніше про ваші задачі та результат.`);
+          const shortQuote = line.length > 85 ? line.slice(0, 85) + '...' : line;
+          aiQuestions.push(`У резюме ви згадували: «${shortQuote}». Розкажіть детальніше про ваші задачі та результат.`);
           if (aiQuestions.length >= 3) break;
         }
       }
       if (!aiQuestions.length) {
-        aiQuestions.push('Які з ваших попередніх проєктів чи завдань ви вважаєте найскладнішими і чому?');
-        aiQuestions.push('Що саме вас найбільше приваблює у цій вакансії та які навички ви хотіли б розвинути?');
+        aiQuestions.push('Які з ваших попередніх завдань ви вважаєте найближчими до цієї вакансії?');
+        aiQuestions.push('Що саме вас найбільше приваблює у цій ролі?');
       }
 
-      return {
-        score,
-        strengths,
-        gaps,
-        aiQuestions,
-        engine: 'Локальный режим (без API)'
-      };
+      return { score, strengths, gaps, aiQuestions, engine: 'Локальный режим (без API)' };
     }
 
     // ================= REAL GEMINI API ANALYZER =================
@@ -724,7 +811,7 @@ ${resumeText}
 
 Верни JSON строго такой структуры:
 {
-  "score": число от 0 до 100 (объективный процент соответствия вакансии),
+  "score": число от 0 до 100,
   "strengths": "2-3 предложения о сильных сторонах кандидата именно под эту вакансию",
   "gaps": "1-2 предложения о пробелах, рисках или чего не хватает в резюме",
   "aiQuestions": [
@@ -744,11 +831,7 @@ ${resumeText}
         })
       });
 
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Ошибка Gemini API (${res.status}): проверь правильность ключа.`);
-      }
-
+      if (!res.ok) throw new Error(`Ошибка Gemini API (${res.status}): проверь ключ.`);
       const data = await res.json();
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
@@ -777,25 +860,16 @@ ${resumeText}
 
       if (customVac) {
         const existing = vacancies.find(v => v.title.toLowerCase() === customVac.toLowerCase());
-        if (existing) {
-          vacId = existing.id;
-        } else {
-          const newVac = {
-            id: 'vac_' + Date.now(),
-            title: customVac,
-            requirements: customVac,
-            baseQuestions: ['Расскажите о вашем релевантном опыте.', 'Какие ваши зарплатные ожидания?']
-          };
+        if (existing) vacId = existing.id;
+        else {
+          const newVac = { id: 'vac_' + Date.now(), title: customVac, requirements: customVac, baseQuestions: ['Расскажите о вашем опыте.', 'Какие ваши зарплатные ожидания?'] };
           vacancies.push(newVac);
           vacId = newVac.id;
         }
       }
 
       const vacancy = vacancies.find(v => v.id === vacId);
-      if (!vacancy) {
-        showToast('Сначала выберите или создайте вакансию.', 'error');
-        return;
-      }
+      if (!vacancy) { showToast('Сначала выберите или создайте вакансию.', 'error'); return; }
 
       const btn = document.getElementById('analyzeBtn');
       const originalHtml = btn.innerHTML;
@@ -806,12 +880,8 @@ ${resumeText}
         const apiKey = getApiKey();
         let analysis;
         if (apiKey) {
-          try {
-            analysis = await geminiAnalyzeResume(vacancy, resumeText, apiKey, getApiModel());
-          } catch (apiErr) {
-            showToast(apiErr.message + ' Переключаюсь на локальный режим.', 'error');
-            analysis = localAnalyzeResume(vacancy, resumeText);
-          }
+          try { analysis = await geminiAnalyzeResume(vacancy, resumeText, apiKey, getApiModel()); }
+          catch (apiErr) { showToast(apiErr.message + ' Локальный режим.', 'error'); analysis = localAnalyzeResume(vacancy, resumeText); }
         } else {
           analysis = localAnalyzeResume(vacancy, resumeText);
         }
@@ -824,9 +894,7 @@ ${resumeText}
         const newCand = {
           id: 'cand_' + Date.now(),
           vacancyId: vacancy.id,
-          name,
-          contact,
-          resumeText,
+          name, contact, resumeText,
           score: analysis.score,
           strengths: analysis.strengths,
           gaps: analysis.gaps,
@@ -840,7 +908,7 @@ ${resumeText}
         activeVacancyId = vacancy.id;
         saveState();
         closeModal('addCandidateModal');
-        renderVacancies();
+        renderAll();
         showToast(`Кандидат добавлен! Match: ${newCand.score}%`, 'success');
       } finally {
         btn.disabled = false;
@@ -848,7 +916,7 @@ ${resumeText}
       }
     }
 
-    // ================= RENDER TABLE & DETAILS =================
+    // ================= TABLE & DETAILS =================
     function scoreBadgeClass(score) {
       if (score >= 75) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
       if (score >= 50) return 'bg-amber-50 text-amber-700 border-amber-200';
@@ -860,48 +928,39 @@ ${resumeText}
       const empty = document.getElementById('emptyCandidates');
       const query = document.getElementById('searchInput').value.trim().toLowerCase();
       const sort = document.getElementById('sortSelect').value;
+      const isAll = activeVacancyId === '__all__';
 
-      let list = candidates.filter(c => c.vacancyId === activeVacancyId);
-      if (query) {
-        list = list.filter(c => c.name.toLowerCase().includes(query) || c.contact.toLowerCase().includes(query));
-      }
+      let list = isAll ? [...candidates] : candidates.filter(c => c.vacancyId === activeVacancyId);
+      if (query) list = list.filter(c => c.name.toLowerCase().includes(query) || c.contact.toLowerCase().includes(query));
 
       if (sort === 'score_desc') list.sort((a, b) => b.score - a.score);
       else if (sort === 'score_asc') list.sort((a, b) => a.score - b.score);
       else list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-      if (!list.length) {
-        tbody.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
+      if (!list.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
       empty.classList.add('hidden');
 
       tbody.innerHTML = list.map(c => {
+        const vac = vacancies.find(v => v.id === c.vacancyId);
         const aiCount = (c.questions || []).filter(q => q.source === 'ИИ').length;
         return `
           <tr class="hover:bg-slate-50 transition">
-            <td class="py-3.5 px-5">
+            <td class="py-3.5 px-6">
               <div class="font-semibold text-slate-900">${escapeHtml(c.name)}</div>
               <div class="text-xs text-slate-500">${escapeHtml(c.contact)}</div>
             </td>
+            ${isAll ? `<td class="py-3.5 px-4 text-xs font-medium text-indigo-700">${escapeHtml(vac ? vac.title : '—')}</td>` : ''}
             <td class="py-3.5 px-4">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${scoreBadgeClass(c.score)}">
-                ${c.score}%
-              </span>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${scoreBadgeClass(c.score)}">${c.score}%</span>
             </td>
             <td class="py-3.5 px-4">
               <span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">${escapeHtml(c.status)}</span>
             </td>
             <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(c.engine || 'Локальный')}</td>
             <td class="py-3.5 px-4 text-xs text-slate-600">${aiCount} шт.</td>
-            <td class="py-3.5 px-5 text-right whitespace-nowrap">
-              <button onclick="openCandidateDetail('${c.id}')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 mr-1.5 transition">
-                Карточка и вопросы
-              </button>
-              <button onclick="deleteCandidate('${c.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="Удалить">
-                <i class="fa-solid fa-trash-can"></i>
-              </button>
+            <td class="py-3.5 px-6 text-right whitespace-nowrap">
+              <button onclick="openCandidateDetail('${c.id}')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 mr-1.5 transition">Карточка и вопросы</button>
+              <button onclick="deleteCandidate('${c.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="Удалить"><i class="fa-solid fa-trash-can"></i></button>
             </td>
           </tr>
         `;
@@ -929,8 +988,7 @@ ${resumeText}
       document.getElementById('detGaps').textContent = cand.gaps;
       document.getElementById('detResumeText').textContent = cand.resumeText;
 
-      const qBody = document.getElementById('detQuestionsBody');
-      qBody.innerHTML = (cand.questions || []).map((q, idx) => `
+      document.getElementById('detQuestionsBody').innerHTML = (cand.questions || []).map((q, idx) => `
         <tr>
           <td class="py-3 px-4 align-top">
             <span class="px-2 py-0.5 text-xs font-semibold rounded-md ${q.source === 'ИИ' ? 'bg-indigo-50 text-indigo-700 border border-indigo-100' : 'bg-slate-100 text-slate-600'}">
@@ -966,22 +1024,15 @@ ${resumeText}
       if (!confirm('Удалить кандидата из базы?')) return;
       candidates = candidates.filter(c => c.id !== id);
       saveState();
-      renderVacancies();
+      renderAll();
       showToast('Кандидат удалён.', 'info');
     }
 
-    // ================= EXCEL EXPORT =================
     function exportToExcel() {
-      if (!candidates.length) {
-        showToast('В базе пока нет кандидатов для экспорта.', 'info');
-        return;
-      }
+      if (!candidates.length) { showToast('В базе пока нет кандидатов для экспорта.', 'info'); return; }
       const rows = candidates.map(c => {
         const vac = vacancies.find(v => v.id === c.vacancyId);
-        const notes = (c.questions || [])
-          .filter(q => q.note && q.note.trim())
-          .map(q => `[${q.source}] ${q.question} -> ${q.note}`)
-          .join('\n');
+        const notes = (c.questions || []).filter(q => q.note && q.note.trim()).map(q => `[${q.source}] ${q.question} -> ${q.note}`).join('\n');
         return {
           'Вакансия': vac ? vac.title : '',
           'ФИО кандидата': c.name,
@@ -995,7 +1046,6 @@ ${resumeText}
           'Дата добавления': c.createdAt ? c.createdAt.slice(0, 10) : ''
         };
       });
-
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Кандидаты');
@@ -1004,14 +1054,11 @@ ${resumeText}
     }
 
     function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-      }[m]));
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    // Init
     updateApiKeyIndicator();
-    renderVacancies();
+    renderAll();
   </script>
 </body>
 </html>
