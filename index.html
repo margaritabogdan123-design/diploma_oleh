@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RecruitAI — Pre-Hire & Post-Hire HR-Платформа</title>
+  <title>RecruitAI — All-in-One HR (Pre-Hire, Core HR, Post-Hire)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS for Excel (.xlsx / .csv) import & export -->
@@ -34,7 +34,7 @@
       </div>
       <div>
         <h1 class="font-bold text-lg leading-tight text-slate-900">RecruitAI</h1>
-        <p class="text-xs text-slate-500">HR & People Analytics</p>
+        <p class="text-xs text-slate-500">All-in-One HR Suite</p>
       </div>
     </div>
 
@@ -165,7 +165,7 @@
             <h2 id="pageTitle" class="text-2xl font-extrabold text-slate-900 truncate">Усі кандидати</h2>
             <span id="pageBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 hidden"></span>
           </div>
-          <p class="text-sm text-slate-500 mt-0.5">Розбивка по департаментах та вакансіях, ШІ-парсинг резюме і автопереведення офферів у штат.</p>
+          <p class="text-sm text-slate-500 mt-0.5">ШІ-скринінг резюме, оціночні листи інтерв’ю (Scorecard) та автопереведення офферів у штат.</p>
         </div>
         <div class="flex items-center gap-2.5 shrink-0">
           <button onclick="exportToExcel()" class="px-4 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
@@ -182,7 +182,7 @@
       <main class="p-6 lg:p-8 space-y-6 flex-1">
         <div id="fileProtocolBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-800 flex items-center gap-2.5">
           <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
-          <span>Локальний режим (<code>file://</code>): увімкнено обхід блокування <code>pdf.js</code>. Для стабільної роботи PDF краще відкривати через <strong>VS Code → Live Server</strong> або залити на <strong>GitHub Pages</strong>.</span>
+          <span>Локальний режим (<code>file://</code>): для стабільної роботи PDF краще відкривати через <strong>VS Code → Live Server</strong>.</span>
         </div>
 
         <!-- KPI Cards -->
@@ -272,8 +272,8 @@
                   <th class="py-3 px-4 font-semibold" id="colDeptHeader">Департамент</th>
                   <th class="py-3 px-4 font-semibold" id="colVacancyHeader">Вакансія</th>
                   <th class="py-3 px-4 font-semibold">Match %</th>
+                  <th class="py-3 px-4 font-semibold">Scorecard</th>
                   <th class="py-3 px-4 font-semibold">Статус</th>
-                  <th class="py-3 px-4 font-semibold">Питання ШІ</th>
                   <th class="py-3 px-6 font-semibold text-right">Дії</th>
                 </tr>
               </thead>
@@ -297,9 +297,9 @@
         <div class="min-w-0">
           <div class="flex items-center gap-3 flex-wrap">
             <h2 id="postPageTitle" class="text-2xl font-extrabold text-slate-900">Весь штат</h2>
-            <span id="postPageBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">ШІ-рекомендації та контроль</span>
+            <span id="postPageBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Core HR, Онбординг, Time Off, Pulse</span>
           </div>
-          <p class="text-sm text-slate-500 mt-0.5">Співробітники після офферу + ручне додавання та імпорт із Google Форми.</p>
+          <p class="text-sm text-slate-500 mt-0.5">Співробітники, чек-листи онбордингу, 1-on-1 зустрічі, облік відпусток та аналіз ризиків.</p>
         </div>
         <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
           <button onclick="openGoogleFormGuide()" class="px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
@@ -348,10 +348,10 @@
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-3">
-              <span>Низький ризик</span>
-              <i class="fa-solid fa-shield-heart text-emerald-500 text-sm"></i>
+              <span>eNPS (лояльність)</span>
+              <i class="fa-solid fa-heart-pulse text-emerald-500 text-sm"></i>
             </div>
-            <div id="postKpiLow" class="text-3xl font-extrabold text-emerald-600">0</div>
+            <div id="postKpiEnps" class="text-3xl font-extrabold text-emerald-600">—</div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
             <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-3">
@@ -372,7 +372,7 @@
             </div>
           </div>
           <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
-            <h3 class="font-bold text-slate-900 text-sm mb-1">Головні проблемні зони</h3>
+            <h3 class="font-bold text-slate-900 text-sm mb-1">Головні проблемні зони (Pulse)</h3>
             <p class="text-xs text-slate-500 mb-4">Скільки працівників у поточній вибірці відмітили кожен фактор</p>
             <div class="h-56">
               <canvas id="teamDriversChart"></canvas>
@@ -405,10 +405,11 @@
                 <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
                   <th class="py-3 px-6 font-semibold">Працівник</th>
                   <th class="py-3 px-4 font-semibold">Департамент</th>
-                  <th class="py-3 px-4 font-semibold">Посада / Вакансія</th>
-                  <th class="py-3 px-4 font-semibold">Дата виходу (редаг.)</th>
-                  <th class="py-3 px-4 font-semibold">Рівень ризику</th>
-                  <th class="py-3 px-4 font-semibold">Головний тригер</th>
+                  <th class="py-3 px-4 font-semibold">Посада</th>
+                  <th class="py-3 px-4 font-semibold">Дата виходу</th>
+                  <th class="py-3 px-4 font-semibold">Онбординг</th>
+                  <th class="py-3 px-4 font-semibold">Відпустка (дн.)</th>
+                  <th class="py-3 px-4 font-semibold">Ризик</th>
                   <th class="py-3 px-6 font-semibold text-right">Дії</th>
                 </tr>
               </thead>
@@ -428,7 +429,7 @@
 
   </div>
 
-  <!-- ================= MODAL: Employee Detail & AI Recommendations ================= -->
+  <!-- ================= MODAL: Employee Detail (Core HR + Onboarding + 1-on-1 + Time Off + AI) ================= -->
   <div id="employeeDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
@@ -444,12 +445,18 @@
               <span class="text-slate-500">Дата виходу:</span>
               <input id="empDetHireDateInput" type="date" onchange="updateEmployeeHireDate(currentDetailEmployeeId, this.value)" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none" />
             </label>
+            <label class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1 text-emerald-800">
+              <span>Залишок відпустки:</span>
+              <input id="empDetVacDaysInput" type="number" min="0" max="60" onchange="updateEmployeeVacationDays(currentDetailEmployeeId, this.value)" class="w-12 bg-transparent text-xs font-bold focus:outline-none" />
+              <span>дн.</span>
+            </label>
           </div>
         </div>
         <button onclick="closeModal('employeeDetailModal')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
       </div>
 
       <div class="p-6 overflow-y-auto custom-scroll space-y-6 flex-1">
+        <!-- Row 1: Risk Gauge & Factors -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 flex flex-col items-center justify-center text-center">
             <p class="text-xs font-medium uppercase tracking-wider text-slate-500 mb-2">Рівень ризику</p>
@@ -471,6 +478,27 @@
           </div>
         </div>
 
+        <!-- Row 2: PeopleForce-style Onboarding Checklist & 1-on-1 Notes -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i class="fa-solid fa-list-check text-emerald-600"></i> Чек-лист онбордингу та адаптації
+              </h4>
+              <span id="empOnboardingProgress" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">0%</span>
+            </div>
+            <div id="empOnboardingList" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col">
+            <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5 mb-2">
+              <i class="fa-regular fa-comments text-indigo-600"></i> Нотатки 1-on-1 / цілі (OKR)
+            </h4>
+            <textarea id="empOneOnOneNotes" rows="5" oninput="saveEmployeeNotes(currentDetailEmployeeId, this.value)" placeholder="Фіксуйте підсумки 1-on-1 зустрічей, цілі на квартал та домовленості..." class="flex-1 w-full px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+        </div>
+
+        <!-- Row 3: Survey Answers & AI Recs -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div class="border border-slate-200 rounded-xl overflow-hidden">
             <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 text-xs font-bold text-slate-700">Відповіді з опитувальника</div>
@@ -513,14 +541,18 @@
             <input id="empDepartment" type="text" list="deptSuggestions" placeholder="Наприклад: IT, HR, Sales" class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Посада / Вакансія</label>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-1">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Посада</label>
             <input id="empRole" type="text" placeholder="Developer" class="w-full px-3 py-2 border border-slate-300 rounded-xl" />
           </div>
-          <div>
+          <div class="col-span-1">
             <label class="block text-xs font-medium text-slate-700 mb-1">Дата виходу</label>
-            <input id="empHireDate" type="date" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs" />
+            <input id="empHireDate" type="date" class="w-full px-2 py-2 border border-slate-300 rounded-xl text-xs" />
+          </div>
+          <div class="col-span-1">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Відпустка (дн.)</label>
+            <input id="empVacDays" type="number" value="24" min="0" max="60" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs" />
           </div>
         </div>
         <div class="flex items-center pt-1">
@@ -703,7 +735,7 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: Pre-Hire Candidate Detail ================= -->
+  <!-- ================= MODAL: Pre-Hire Candidate Detail (with PeopleForce Scorecard) ================= -->
   <div id="candidateDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-4">
@@ -715,7 +747,7 @@
               <option value="Недозвон">Недозвон</option>
               <option value="Процес співбесіди">Процес співбесіди</option>
               <option value="Резерв">Резерв</option>
-              <option value="Оффер">Оффер (не вийшов)</option>
+              <option value="Оффер">Оффер (у штат)</option>
             </select>
           </div>
           <div class="flex items-center gap-4 text-xs text-slate-500 mt-1.5 flex-wrap">
@@ -752,6 +784,18 @@
               <p id="detGaps" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
             </div>
           </div>
+        </div>
+
+        <!-- PeopleForce-style Interview Scorecard -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-star text-amber-500"></i>
+              <span>Оціночний лист інтерв’ю (Scorecard)</span>
+            </h4>
+            <span id="detScorecardAvg" class="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full">Оцінка: —</span>
+          </div>
+          <div id="detScorecardContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
         </div>
 
         <div class="bg-white border border-slate-200 rounded-2xl p-5">
@@ -843,7 +887,7 @@
       { id: 'Недозвон', label: 'Недозвон' },
       { id: 'Процес співбесіди', label: 'Процес співбесіди' },
       { id: 'Резерв', label: 'Резерв' },
-      { id: 'Оффер', label: 'Оффер (не вийшов)' }
+      { id: 'Оффер', label: 'Оффер (у штат)' }
     ];
 
     const POST_RISK_TABS = [
@@ -852,6 +896,21 @@
       { id: 'Середній', label: 'Середній ризик' },
       { id: 'Низький', label: 'Низький ризик' },
       { id: 'Неопитаний', label: 'Неопитані' }
+    ];
+
+    const DEFAULT_ONBOARDING_TASKS = [
+      { id: 't1', label: 'Видати техніку та налаштувати корпоративні доступи', done: false },
+      { id: 't2', label: 'Підписати оффер / NDA / кадрові документи', done: false },
+      { id: 't3', label: 'Знайомство з командою та ментором', done: false },
+      { id: 't4', label: 'Перша зустріч 1-on-1 (підсумки 1-го тижня)', done: false },
+      { id: 't5', label: 'Проміжна оцінка адаптації (30-й день)', done: false }
+    ];
+
+    const SCORECARD_CRITERIA = [
+      { key: 'hard', label: 'Hard Skills' },
+      { key: 'soft', label: 'Комунікація' },
+      { key: 'culture', label: 'Culture Fit' },
+      { key: 'motivation', label: 'Мотивація' }
     ];
 
     const FACTOR_LABELS = {
@@ -883,17 +942,23 @@
     }];
 
     const DEMO_EMPLOYEES = [
-      { id: 'emp_1', name: 'Іван Іванов', department: 'IT', role: 'Back-end Developer', hireDate: '2025-04-12', surveyed: true, answers: { unsupportive_yes: 1, mental_vs_phys_no: 1, leave_difficult: 1, mental_conseq_yes: 1, supervisor_no: 1, family_history_yes: 0, past_disorder_yes: 1 } },
-      { id: 'emp_2', name: 'Олена Коваленко', department: 'HR', role: 'HR Specialist', hireDate: '2024-09-01', surveyed: true, answers: { unsupportive_yes: 0, mental_vs_phys_no: 0, leave_difficult: 0, mental_conseq_yes: 0, supervisor_no: 0, family_history_yes: 0, past_disorder_yes: 0 } },
-      { id: 'emp_3', name: 'Максим Петренко', department: 'IT', role: 'QA Engineer', hireDate: '2026-02-15', surveyed: true, answers: { unsupportive_yes: 1, mental_vs_phys_no: 1, leave_difficult: 0, mental_conseq_yes: 0, supervisor_no: 0, family_history_yes: 1, past_disorder_yes: 0 } },
-      { id: 'emp_4', name: 'Анна Сидоренко', department: 'Product', role: 'Product Manager', hireDate: '2026-12-20', surveyed: false, answers: {} }
+      { id: 'emp_1', name: 'Іван Іванов', department: 'IT', role: 'Back-end Developer', hireDate: '2025-04-12', vacationDays: 18, surveyed: true, oneOnOneNotes: 'Обговорили перехід на нову архітектуру.', onboarding: DEFAULT_ONBOARDING_TASKS.map(t => ({ ...t, done: true })), answers: { unsupportive_yes: 1, mental_vs_phys_no: 1, leave_difficult: 1, mental_conseq_yes: 1, supervisor_no: 1, family_history_yes: 0, past_disorder_yes: 1 } },
+      { id: 'emp_2', name: 'Олена Коваленко', department: 'HR', role: 'HR Specialist', hireDate: '2024-09-01', vacationDays: 21, surveyed: true, oneOnOneNotes: '', onboarding: DEFAULT_ONBOARDING_TASKS.map(t => ({ ...t, done: true })), answers: { unsupportive_yes: 0, mental_vs_phys_no: 0, leave_difficult: 0, mental_conseq_yes: 0, supervisor_no: 0, family_history_yes: 0, past_disorder_yes: 0 } },
+      { id: 'emp_3', name: 'Максим Петренко', department: 'IT', role: 'QA Engineer', hireDate: '2026-02-15', vacationDays: 24, surveyed: true, oneOnOneNotes: '', onboarding: DEFAULT_ONBOARDING_TASKS.map((t, i) => ({ ...t, done: i < 3 })), answers: { unsupportive_yes: 1, mental_vs_phys_no: 1, leave_difficult: 0, mental_conseq_yes: 0, supervisor_no: 0, family_history_yes: 1, past_disorder_yes: 0 } },
+      { id: 'emp_4', name: 'Анна Сидоренко', department: 'Product', role: 'Product Manager', hireDate: '2026-12-20', vacationDays: 24, surveyed: false, oneOnOneNotes: '', onboarding: DEFAULT_ONBOARDING_TASKS.map((t, i) => ({ ...t, done: i < 1 })), answers: {} }
     ];
 
     // ================= STATE =================
     let currentModule = localStorage.getItem('recruitai_module') || 'pre';
     let vacancies = (JSON.parse(localStorage.getItem('recruitai_vacancies') || 'null') || DEFAULT_VACANCIES).map(v => ({ ...v, department: v.department || 'Загальний' }));
     let candidates = JSON.parse(localStorage.getItem('recruitai_candidates') || '[]');
-    let employees = (JSON.parse(localStorage.getItem('recruitai_employees') || 'null') || DEMO_EMPLOYEES).map(e => ({ ...e, department: e.department || 'Загальний' }));
+    let employees = (JSON.parse(localStorage.getItem('recruitai_employees') || 'null') || DEMO_EMPLOYEES).map(e => ({
+      ...e,
+      department: e.department || 'Загальний',
+      vacationDays: typeof e.vacationDays === 'number' ? e.vacationDays : 24,
+      oneOnOneNotes: e.oneOnOneNotes || '',
+      onboarding: Array.isArray(e.onboarding) && e.onboarding.length ? e.onboarding : DEFAULT_ONBOARDING_TASKS.map(t => ({ ...t }))
+    }));
 
     let preFilter = JSON.parse(localStorage.getItem('recruitai_pre_filter') || 'null') || { type: 'all', value: '__all__' };
     let postFilter = JSON.parse(localStorage.getItem('recruitai_post_filter') || 'null') || { type: 'all', value: '__all__' };
@@ -946,6 +1011,19 @@
       return { surveyed: true, percent: score, level, drivers };
     }
 
+    function getOnboardingPct(emp) {
+      const list = Array.isArray(emp.onboarding) ? emp.onboarding : [];
+      if (!list.length) return 0;
+      return Math.round((list.filter(t => t.done).length / list.length) * 100);
+    }
+
+    function getScorecardAvg(c) {
+      const sc = c.scorecard || {};
+      const vals = Object.values(sc).filter(v => typeof v === 'number' && v > 0);
+      if (!vals.length) return null;
+      return (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+    }
+
     function isNewbie(hireDate) {
       if (!hireDate) return false;
       const d = new Date(hireDate);
@@ -980,7 +1058,7 @@
     function selectPreFilter(type, value) { preFilter = { type, value }; saveState(); renderAll(); }
     function selectPostFilter(type, value) { postFilter = { type, value }; saveState(); renderPostHire(); }
 
-    // ================= INLINE DATE EDITING =================
+    // ================= INLINE EDITING =================
     function updateEmployeeHireDate(id, newDate) {
       const emp = employees.find(e => e.id === id);
       if (!emp || !newDate) return;
@@ -991,6 +1069,32 @@
         document.getElementById('empDetNewbieBadge').classList.toggle('hidden', !isNewbie(emp.hireDate));
       }
       showToast(`Дату виходу для «${emp.name}» оновлено на ${newDate}`, 'success');
+    }
+
+    function updateEmployeeVacationDays(id, val) {
+      const emp = employees.find(e => e.id === id);
+      if (!emp) return;
+      emp.vacationDays = Math.max(0, parseInt(val, 10) || 0);
+      saveState();
+      renderEmployees();
+    }
+
+    function toggleOnboardingTask(empId, taskId) {
+      const emp = employees.find(e => e.id === empId);
+      if (!emp || !Array.isArray(emp.onboarding)) return;
+      const t = emp.onboarding.find(x => x.id === taskId);
+      if (t) t.done = !t.done;
+      saveState();
+      const pct = getOnboardingPct(emp);
+      document.getElementById('empOnboardingProgress').textContent = `${pct}%`;
+      renderEmployees();
+    }
+
+    function saveEmployeeNotes(empId, text) {
+      const emp = employees.find(e => e.id === empId);
+      if (!emp) return;
+      emp.oneOnOneNotes = text;
+      saveState();
     }
 
     function updateOfferDate(newDate) {
@@ -1036,7 +1140,7 @@
 
       if (isAll) {
         document.getElementById('postPageTitle').textContent = 'Весь штат';
-        document.getElementById('postPageBadge').textContent = 'Усі департаменти та посади';
+        document.getElementById('postPageBadge').textContent = 'Core HR, Онбординг, Time Off, Pulse';
       } else if (postFilter.type === 'dept') {
         document.getElementById('postPageTitle').textContent = postFilter.value;
         document.getElementById('postPageBadge').textContent = 'Департамент';
@@ -1052,11 +1156,13 @@
       const mid = evaluated.filter(e => e.risk.level === 'Середній').length;
       const low = evaluated.filter(e => e.risk.level === 'Низький').length;
       const unsurveyed = evaluated.filter(e => e.risk.level === 'Неопитаний').length;
+      const surveyedCount = high + mid + low;
+      const enps = surveyedCount ? Math.round(((low - high) / surveyedCount) * 100) : null;
 
       document.getElementById('postKpiTotal').textContent = total;
       document.getElementById('postKpiHigh').textContent = high;
       document.getElementById('postKpiMid').textContent = mid;
-      document.getElementById('postKpiLow').textContent = low;
+      document.getElementById('postKpiEnps').textContent = enps === null ? '—' : `${enps > 0 ? '+' : ''}${enps}`;
       document.getElementById('postKpiUnsurveyed').textContent = unsurveyed;
 
       document.getElementById('postRiskTabs').innerHTML = POST_RISK_TABS.map(t => {
@@ -1134,8 +1240,8 @@
           : lvl === 'Середній' ? 'bg-amber-50 text-amber-700 border-amber-200'
           : lvl === 'Низький' ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
           : 'bg-slate-100 text-slate-600 border-slate-200';
-        const topDriver = e.risk.drivers[0];
         const newbieHtml = isNewbie(e.hireDate) ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-indigo-50 text-indigo-700">Новенький</span>' : '';
+        const onbPct = getOnboardingPct(e);
         return `
           <tr onclick="openEmployeeDetail('${e.id}')" class="hover:bg-indigo-50/40 cursor-pointer transition">
             <td class="py-3.5 px-6 font-semibold text-slate-900">${escapeHtml(e.name)}${newbieHtml}</td>
@@ -1144,10 +1250,16 @@
             <td class="py-3.5 px-4 text-xs" onclick="event.stopPropagation()">
               <input type="date" value="${escapeAttr(e.hireDate || '')}" onchange="updateEmployeeHireDate('${e.id}', this.value)" class="px-2 py-1 text-xs border border-slate-200 rounded-lg bg-white hover:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </td>
+            <td class="py-3.5 px-4 text-xs">
+              <div class="flex items-center gap-2">
+                <div class="w-16 h-1.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${onbPct}%"></div></div>
+                <span class="font-semibold text-slate-700">${onbPct}%</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-xs font-semibold text-slate-700">${e.vacationDays ?? 24}</td>
             <td class="py-3.5 px-4">
               <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${badgeCls}">${lvl === 'Неопитаний' ? 'Неопитаний' : `${lvl} (${e.risk.percent}%)`}</span>
             </td>
-            <td class="py-3.5 px-4 text-xs text-slate-600">${lvl === 'Неопитаний' ? '<span class="text-slate-400">Очікує анкету</span>' : (topDriver ? escapeHtml(topDriver.label) : '<span class="text-emerald-600">Тригерів немає</span>')}</td>
             <td class="py-3.5 px-6 text-right whitespace-nowrap" onclick="event.stopPropagation()">
               <button onclick="openEmployeeDetail('${e.id}')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 mr-1.5 transition">Картка</button>
               <button onclick="deleteEmployee('${e.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="Видалити"><i class="fa-solid fa-trash-can"></i></button>
@@ -1161,12 +1273,23 @@
       const emp = employees.find(e => e.id === id);
       if (!emp) return;
       currentDetailEmployeeId = id;
+      if (!Array.isArray(emp.onboarding) || !emp.onboarding.length) emp.onboarding = DEFAULT_ONBOARDING_TASKS.map(t => ({ ...t }));
       const risk = evaluateEmployeeRisk(emp);
 
       document.getElementById('empDetName').textContent = emp.name;
       document.getElementById('empDetDeptRole').textContent = `${emp.department || 'Загальний'} • ${emp.role || 'Працівник'}`;
       document.getElementById('empDetHireDateInput').value = emp.hireDate || '';
+      document.getElementById('empDetVacDaysInput').value = emp.vacationDays ?? 24;
       document.getElementById('empDetNewbieBadge').classList.toggle('hidden', !isNewbie(emp.hireDate));
+      document.getElementById('empOneOnOneNotes').value = emp.oneOnOneNotes || '';
+
+      document.getElementById('empOnboardingProgress').textContent = `${getOnboardingPct(emp)}%`;
+      document.getElementById('empOnboardingList').innerHTML = emp.onboarding.map(t => `
+        <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+          <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleOnboardingTask('${emp.id}', '${t.id}')" class="w-4 h-4 text-emerald-600 rounded" />
+          <span class="${t.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(t.label)}</span>
+        </label>
+      `).join('');
 
       const badge = document.getElementById('empDetLevelBadge');
       badge.textContent = risk.surveyed ? `${risk.level} ризик` : 'Неопитаний';
@@ -1231,8 +1354,7 @@
       const btn = document.getElementById('empAiRecBtn');
       btn.disabled = true; btn.textContent = 'Генеруємо...';
       try {
-        const today = new Date().toLocaleDateString('uk-UA');
-        const prompt = `Ти досвідчений HRBP. Дай 3-4 конкретні практичні поради українською мовою для тімліда та HR щодо працівника ${emp.name} (департамент: ${emp.department}, посада: ${emp.role}, дата виходу: ${emp.hireDate || 'невідома'}). Статус: ${risk.level}. Виявлені тригери: ${risk.drivers.map(d => d.label).join(', ') || 'немає'}. Без води і без формул. Сьогоднішня дата: ${today}. НЕ вважай дати до ${new Date().getFullYear()} року включно майбутніми або вигаданими.`;
+        const prompt = `Ти досвідчений HRBP. Дай 3-4 конкретні практичні поради українською мовою для тімліда та HR щодо працівника ${emp.name} (департамент: ${emp.department}, посада: ${emp.role}, дата виходу: ${emp.hireDate || 'невідома'}). Статус: ${risk.level}. Виявлені тригери: ${risk.drivers.map(d => d.label).join(', ') || 'немає'}. Без води і без формул.`;
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(getApiModel())}:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4 } })
@@ -1252,6 +1374,7 @@
       document.getElementById('empDepartment').value = postFilter.type === 'dept' ? postFilter.value : '';
       document.getElementById('empRole').value = postFilter.type === 'role' ? postFilter.value : '';
       document.getElementById('empHireDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('empVacDays').value = 24;
       document.getElementById('empSurveyed').checked = true;
       ['qUnsupportive','qMentalVsPhys','qLeaveDiff','qConseq','qSupervisorNo','qFamily','qPast'].forEach(id => document.getElementById(id).checked = false);
       openModal('addEmployeeModal');
@@ -1262,10 +1385,13 @@
       const department = document.getElementById('empDepartment').value.trim() || 'Загальний';
       const role = document.getElementById('empRole').value.trim() || 'Працівник';
       const hireDate = document.getElementById('empHireDate').value || new Date().toISOString().slice(0, 10);
+      const vacationDays = Math.max(0, parseInt(document.getElementById('empVacDays').value, 10) || 24);
       const surveyed = document.getElementById('empSurveyed').checked;
       if (!name) { showToast('Вкажіть ПІБ працівника.', 'error'); return; }
       employees.push({
-        id: 'emp_' + Date.now(), name, department, role, hireDate, surveyed,
+        id: 'emp_' + Date.now(), name, department, role, hireDate, vacationDays, surveyed,
+        oneOnOneNotes: '',
+        onboarding: DEFAULT_ONBOARDING_TASKS.map(t => ({ ...t })),
         answers: surveyed ? {
           unsupportive_yes: document.getElementById('qUnsupportive').checked ? 1 : 0,
           mental_vs_phys_no: document.getElementById('qMentalVsPhys').checked ? 1 : 0,
@@ -1287,7 +1413,7 @@
     }
 
     function loadDemoEmployees() {
-      employees = [...DEMO_EMPLOYEES];
+      employees = DEMO_EMPLOYEES.map(e => ({ ...e, onboarding: e.onboarding.map(t => ({ ...t })) }));
       saveState(); renderPostHire();
       showToast('Завантажено демо-штат.', 'success');
     }
@@ -1340,7 +1466,7 @@
               if (department && department !== 'Загальний') existing.department = department;
               updated++;
             } else {
-              employees.push({ id: 'emp_imp_' + Date.now() + '_' + idx, name, department, role, hireDate, surveyed: true, answers });
+              employees.push({ id: 'emp_imp_' + Date.now() + '_' + idx, name, department, role, hireDate, vacationDays: 24, surveyed: true, oneOnOneNotes: '', onboarding: DEFAULT_ONBOARDING_TASKS.map(t => ({ ...t })), answers });
               added++;
             }
           });
@@ -1382,6 +1508,8 @@
           'Департамент': e.department || 'Загальний',
           'Посада': e.role || '',
           'Дата виходу': e.hireDate || '',
+          'Онбординг %': getOnboardingPct(e),
+          'Відпустка (дн.)': e.vacationDays ?? 24,
           'Статус ризику': r.level,
           'Оцінка (%)': r.percent ?? '',
           'Тригери': r.drivers.map(d => d.label).join('; ')
@@ -1616,8 +1744,11 @@
     async function geminiAnalyzeResume(vacancy, resumeText, apiKey, model) {
       const shortReq = String(vacancy.requirements || '').slice(0, 3000);
       const shortCV = String(resumeText || '').slice(0, 7000);
+      const today = new Date().toLocaleDateString('uk-UA');
+      const currentYear = new Date().getFullYear();
 
       const prompt = `Ти суворий, скептичний Head of HR / Tech Recruiter. Проведи жорсткий аудит кандидата під вакансію українською мовою.
+Сьогоднішня дата: ${today}. НЕ вважай дати до ${currentYear} року включно майбутніми або вигаданими.
 Поверни ТІЛЬКИ JSON без markdown:
 {
   "name": "Прізвище Ім'я По-батькові",
@@ -1632,9 +1763,8 @@
 КРИТИЧНІ ПРАВИЛА ДЛЯ ОЦІНКИ ("score"):
 1. НЕ вір заголовкам посад та загальному саммарі («Head of Legal», «7 років», «свідоцтво отримано»). Перевіряй ТІЛЬКИ факти в описі обов'язків.
 2. Починай зі 100 балів і ЖОРСТКО штрафуй:
-   - Відсутність або імітація кожного ОБОВ'ЯЗКОВОГО досвіду (наприклад: «єдиний юрист у штаті» замість управління командою, лише 1-ша інстанція/помічник замість 4+ років судових спорів, «передача документів» замість реальної координації адвокатів, немає виконавчого провадження/фактичного стягнення) -> мінус 10–20 балів за КОЖЕН такий пункт.
-   - Непідтверджені документи (наприклад, «номер за запитом» замість номера/дати свідоцтва) -> позначай як ризик, НЕ зараховуй як «діюче».
-   - Реальний кандидат із частковим збігом і кількома дірками в обов'язкових вимогах має отримувати 40–55%, а НЕ 75%.
+   - Відсутність або імітація кожного ОБОВ'ЯЗКОВОГО досвіду -> мінус 10–20 балів за КОЖЕН такий пункт.
+   - Непідтверджені документи (наприклад, «номер за запитом») -> позначай як ризик.
 3. Шкала CEFR: Intermediate = B1 (це НЕ нижче B1!). Якщо поруч написано «зі словником» / «базовий» — штрафуй саме за цю приписку.
 
 КРИТИЧНІ ПРАВИЛА ДЛЯ ПОЛЯ "name":
@@ -1753,6 +1883,7 @@
           contact: finalContact,
           resumeText,
           score: a.score,
+          scorecard: { hard: 0, soft: 0, culture: 0, motivation: 0 },
           strengths: a.strengths,
           gaps: a.gaps,
           structuredResume: a.structuredResume,
@@ -1807,18 +1938,46 @@
       empty.classList.add('hidden');
       tbody.innerHTML = list.map(c => {
         const vac = vacancies.find(v => v.id === c.vacancyId);
+        const avg = getScorecardAvg(c);
         return `<tr class="hover:bg-slate-50">
           <td class="py-3.5 px-6"><div class="font-semibold">${escapeHtml(c.name)}</div><div class="text-xs text-slate-500">${escapeHtml(c.contact)}</div></td>
           ${showDept ? `<td class="py-3.5 px-4 text-xs"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${escapeHtml(vac?.department || 'Загальний')}</span></td>` : ''}
           ${showVac ? `<td class="py-3.5 px-4 text-xs text-indigo-700">${escapeHtml(vac?.title || '—')}</td>` : ''}
           <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">${c.score}%</span></td>
+          <td class="py-3.5 px-4 text-xs">${avg ? `<span class="text-amber-600 font-bold"><i class="fa-solid fa-star"></i> ${avg}</span>` : '<span class="text-slate-400">—</span>'}</td>
           <td class="py-3.5 px-4 text-xs font-medium">${escapeHtml(c.status)}</td>
-          <td class="py-3.5 px-4 text-xs">${(c.questions || []).filter(q => q.source === 'ШІ').length} шт.</td>
           <td class="py-3.5 px-6 text-right">
             <button onclick="openCandidateDetail('${c.id}')" class="px-3 py-1.5 text-xs rounded-lg bg-indigo-50 text-indigo-700 mr-1">Картка</button>
             <button onclick="deleteCandidate('${c.id}')" class="p-1.5 text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash-can"></i></button>
           </td>
         </tr>`;
+      }).join('');
+    }
+
+    function setScorecardRating(candId, key, rating) {
+      const c = candidates.find(x => x.id === candId);
+      if (!c) return;
+      if (!c.scorecard) c.scorecard = {};
+      c.scorecard[key] = rating;
+      saveState();
+      renderScorecard(c);
+      renderCandidates();
+    }
+
+    function renderScorecard(c) {
+      const avg = getScorecardAvg(c);
+      document.getElementById('detScorecardAvg').textContent = avg ? `Середня: ${avg} / 5` : 'Оцінка: —';
+      document.getElementById('detScorecardContainer').innerHTML = SCORECARD_CRITERIA.map(cr => {
+        const val = (c.scorecard && c.scorecard[cr.key]) || 0;
+        const stars = [1, 2, 3, 4, 5].map(n => `
+          <button onclick="setScorecardRating('${c.id}', '${cr.key}', ${n})" class="text-sm ${n <= val ? 'text-amber-400' : 'text-slate-300 hover:text-amber-200'}">
+            <i class="fa-solid fa-star"></i>
+          </button>
+        `).join('');
+        return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col gap-1.5">
+          <span class="font-semibold text-slate-700">${cr.label}</span>
+          <div class="flex items-center gap-1">${stars}</div>
+        </div>`;
       }).join('');
     }
 
@@ -1840,6 +1999,7 @@
       document.getElementById('detScoreBar').style.width = `${c.score}%`;
       document.getElementById('detStrengths').textContent = c.strengths;
       document.getElementById('detGaps').textContent = c.gaps;
+      renderScorecard(c);
       document.getElementById('detStructuredResume').innerHTML = c.structuredResume
         ? `<div class="whitespace-pre-line">${escapeHtml(c.structuredResume)}</div>`
         : `<div class="whitespace-pre-line text-slate-500">${escapeHtml(c.resumeText)}</div>`;
@@ -1871,10 +2031,13 @@
             department: vac?.department || 'Загальний',
             role: vac?.title || 'Працівник',
             hireDate: startDate,
+            vacationDays: 24,
+            oneOnOneNotes: '',
+            onboarding: DEFAULT_ONBOARDING_TASKS.map(t => ({ ...t })),
             surveyed: false,
             answers: {}
           });
-          showToast(`«${c.name}» перенесено у Post-Hire (${vac?.department || 'Загальний'}) зі статусом «Неопитаний»!`, 'success');
+          showToast(`«${c.name}» перенесено у Post-Hire (${vac?.department || 'Загальний'}) з чек-листом онбордингу!`, 'success');
         }
       }
       saveState();
@@ -1888,7 +2051,7 @@
       if (!candidates.length) { showToast('Немає даних.', 'info'); return; }
       const ws = XLSX.utils.json_to_sheet(candidates.map(c => {
         const vac = vacancies.find(v => v.id === c.vacancyId);
-        return { 'ПІБ': c.name, 'Департамент': vac?.department || 'Загальний', 'Вакансія': vac?.title || '', 'Контакт': c.contact, 'Match %': c.score, 'Статус': c.status, 'Сильні сторони': c.strengths, 'Ризики': c.gaps };
+        return { 'ПІБ': c.name, 'Департамент': vac?.department || 'Загальний', 'Вакансія': vac?.title || '', 'Контакт': c.contact, 'Match %': c.score, 'Scorecard': getScorecardAvg(c) || '', 'Статус': c.status, 'Сильні сторони': c.strengths, 'Ризики': c.gaps };
       }));
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Кандидати');
       XLSX.writeFile(wb, `RecruitAI_PreHire_${new Date().toISOString().slice(0,10)}.xlsx`);
