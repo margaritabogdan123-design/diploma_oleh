@@ -684,7 +684,7 @@
           <label class="block text-xs font-medium text-slate-700 mb-1">Текст резюме *</label>
           <textarea id="candResumeText" rows="6" oninput="autoExtractContactFromText(this.value)" placeholder="Після завантаження файлу або вставки тексту — контакти та ПІБ визначаться автоматично." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl custom-scroll"></textarea>
         </div>
-        <div id="analyzeErrorBox" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"></div>
+        <div id="analyzeErrorBox" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 whitespace-pre-line"></div>
       </div>
       <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
         <span id="analyzeModeHint" class="text-xs text-slate-500"></span>
@@ -1567,11 +1567,13 @@
 
     async function callGeminiWithFallback(payload, apiKey, preferredModel) {
       const models = [...new Set([preferredModel, 'gemini-3.8-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.8-flash'])];
-      let lastErr = null;
+      const errors = [];
+      const btn = document.getElementById('analyzeBtn');
       for (const m of models) {
+        if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Пробуємо ${m}...</span>`;
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 40000);
+          const timer = setTimeout(() => controller.abort(), 20000);
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1581,19 +1583,23 @@
           clearTimeout(timer);
           if (res.status === 429 || res.status === 503 || res.status === 500 || res.status === 404) {
             const e = await res.json().catch(() => ({}));
-            lastErr = new Error(`${m}: ${e?.error?.message || 'High demand / перевантаження'}`);
+            errors.push(`${m} (HTTP ${res.status}): ${e?.error?.message || 'перевантаження'}`);
             continue;
           }
           if (!res.ok) {
             const e = await res.json().catch(() => ({}));
-            throw new Error(e?.error?.message || `HTTP ${res.status}`);
+            throw new Error(`${m} (HTTP ${res.status}): ${e?.error?.message || 'помилка запиту'}`);
           }
           return await res.json();
         } catch (err) {
-          lastErr = err.name === 'AbortError' ? new Error(`${m}: тайм-аут (>40с)`) : err;
+          if (err.name === 'AbortError') {
+            errors.push(`${m}: тайм-аут (>20с)`);
+          } else {
+            errors.push(err.message || `${m}: мережева помилка`);
+          }
         }
       }
-      throw lastErr || new Error('Усі моделі зараз перевантажені, спробуйте за хвилину.');
+      throw new Error('Жодна модель не відповіла:\n• ' + errors.join('\n• '));
     }
 
     async function geminiAnalyzeResume(vacancy, resumeText, apiKey, model) {
@@ -1867,3 +1873,4 @@
   </script>
 </body>
 </html>
+```[cite: 24]
