@@ -1231,6 +1231,7 @@
       const btn = document.getElementById('empAiRecBtn');
       btn.disabled = true; btn.textContent = 'Генеруємо...';
       try {
+        const today = new Date().toLocaleDateString('uk-UA');
         const prompt = `Ти досвідчений HRBP. Дай 3-4 конкретні практичні поради українською мовою для тімліда та HR щодо працівника ${emp.name} (департамент: ${emp.department}, посада: ${emp.role}, дата виходу: ${emp.hireDate || 'невідома'}). Статус: ${risk.level}. Виявлені тригери: ${risk.drivers.map(d => d.label).join(', ') || 'немає'}. Без води і без формул.`;
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(getApiModel())}:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
