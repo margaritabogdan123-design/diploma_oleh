@@ -101,7 +101,7 @@
       </div>
     </div>
 
-    <!-- Post-Hire Sidebar Navigation (Весь штат + Департаменти + Вакансії) -->
+    <!-- Post-Hire Sidebar Navigation -->
     <div id="postHireNav" class="hidden flex-1 overflow-y-auto custom-scroll px-3 space-y-5">
       <div>
         <p class="px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Навігація</p>
@@ -142,7 +142,7 @@
       </div>
     </div>
 
-    <!-- API Key Button at bottom of sidebar -->
+    <!-- API Key Button -->
     <div class="p-4 border-t border-slate-200">
       <button onclick="openSettingsModal()" class="w-full px-3 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center justify-between transition">
         <span class="flex items-center gap-2">
@@ -299,9 +299,9 @@
             <h2 id="postPageTitle" class="text-2xl font-extrabold text-slate-900">Весь штат</h2>
             <span id="postPageBadge" class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">ШІ-рекомендації та контроль</span>
           </div>
-          <p class="text-sm text-slate-500 mt-0.5">Співробітники після офферу + імпорт із Google Форми. Редагування дати виходу прямо в картці або таблиці.</p>
+          <p class="text-sm text-slate-500 mt-0.5">Співробітники після офферу + ручне додавання та імпорт із Google Форми.</p>
         </div>
-        <div class="flex items-center gap-2.5 shrink-0">
+        <div class="flex items-center gap-2.5 shrink-0 flex-wrap">
           <button onclick="openGoogleFormGuide()" class="px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
             <i class="fa-regular fa-circle-question text-indigo-600"></i>
             <span>Google Форма</span>
@@ -309,6 +309,10 @@
           <button onclick="exportPostHireExcel()" class="px-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center gap-2 transition">
             <i class="fa-solid fa-download text-slate-500"></i>
             <span>Експорт Excel</span>
+          </button>
+          <button onclick="openAddEmployeeModal()" class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 shadow-sm transition">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>Додати працівника</span>
           </button>
           <label class="px-4 py-2.5 text-sm font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-2 shadow-sm transition cursor-pointer">
             <i class="fa-solid fa-file-excel"></i>
@@ -416,7 +420,7 @@
               <i class="fa-solid fa-users"></i>
             </div>
             <p class="text-slate-600 font-medium">У цій вибірці поки немає працівників</p>
-            <p class="text-xs text-slate-400 mt-1">Оберіть інший департамент або переведіть кандидата у статус «Оффер» у Pre-Hire.</p>
+            <p class="text-xs text-slate-400 mt-1">Натисніть «Додати працівника» або переведіть кандидата у статус «Оффер» у Pre-Hire.</p>
           </div>
         </div>
       </main>
@@ -604,7 +608,7 @@
     </div>
   </div>
 
-  <!-- ================= MODAL: Pre-Hire Add Vacancy (WITH DEPARTMENT) ================= -->
+  <!-- ================= MODAL: Pre-Hire Add Vacancy ================= -->
   <div id="addVacancyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -745,12 +749,11 @@
             </div>
             <div class="border-t border-slate-100 pt-3">
               <h4 class="text-sm font-semibold text-amber-700 flex items-center gap-1.5 mb-1"><i class="fa-solid fa-triangle-exclamation"></i> Прогалини / Ризики</h4>
-              <p id="detGaps" class="text-sm text-slate-700 leading-relaxed"></p>
+              <p id="detGaps" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
             </div>
           </div>
         </div>
 
-        <!-- Structured Resume Block -->
         <div class="bg-white border border-slate-200 rounded-2xl p-5">
           <h4 class="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
             <i class="fa-regular fa-file-lines text-indigo-600"></i>
@@ -759,7 +762,6 @@
           <div id="detStructuredResume" class="text-sm text-slate-700 space-y-2 leading-relaxed"></div>
         </div>
 
-        <!-- Interview Questions -->
         <div>
           <h4 class="font-bold text-slate-900 mb-2">Таблиця питань для співбесіди</h4>
           <div class="border border-slate-200 rounded-xl overflow-hidden">
@@ -803,9 +805,9 @@
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Модель Gemini</label>
           <select id="apiModelSelect" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white">
-            <option value="gemini-3.8-flash-lite">gemini-3.8-flash-lite (найшвидша, мінімум помилок High Demand)</option>
-            <option value="gemini-3.8-flash">gemini-3.8-flash (збалансована)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (резервна, дуже швидка)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (найшвидша, рекомендована)</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash (збалансована)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (резервна)</option>
           </select>
         </div>
         <div id="apiTestStatus" class="hidden rounded-xl p-3 text-xs"></div>
@@ -893,7 +895,6 @@
     let candidates = JSON.parse(localStorage.getItem('recruitai_candidates') || '[]');
     let employees = (JSON.parse(localStorage.getItem('recruitai_employees') || 'null') || DEMO_EMPLOYEES).map(e => ({ ...e, department: e.department || 'Загальний' }));
 
-    // Filters: type = 'all' | 'dept' | 'vac' (for pre) / 'role' (for post)
     let preFilter = JSON.parse(localStorage.getItem('recruitai_pre_filter') || 'null') || { type: 'all', value: '__all__' };
     let postFilter = JSON.parse(localStorage.getItem('recruitai_post_filter') || 'null') || { type: 'all', value: '__all__' };
 
@@ -918,7 +919,7 @@
       localStorage.setItem('recruitai_vac_collapsed', JSON.stringify(isVacancyCollapsed));
     }
 
-    // ================= SIMPLE RISK EVALUATION =================
+    // ================= RISK EVALUATION =================
     const WEIGHTS = {
       unsupportive_yes: 20,
       mental_vs_phys_no: 15,
@@ -976,17 +977,8 @@
       else renderPostHire();
     }
 
-    function selectPreFilter(type, value) {
-      preFilter = { type, value };
-      saveState();
-      renderAll();
-    }
-
-    function selectPostFilter(type, value) {
-      postFilter = { type, value };
-      saveState();
-      renderPostHire();
-    }
+    function selectPreFilter(type, value) { preFilter = { type, value }; saveState(); renderAll(); }
+    function selectPostFilter(type, value) { postFilter = { type, value }; saveState(); renderPostHire(); }
 
     // ================= INLINE DATE EDITING =================
     function updateEmployeeHireDate(id, newDate) {
@@ -1005,7 +997,6 @@
       const c = candidates.find(x => x.id === currentDetailCandidateId);
       if (!c) return;
       c.offerStartDate = newDate;
-      // Sync to Post-Hire employee if already exists
       const emp = employees.find(e => e.name.toLowerCase() === c.name.toLowerCase());
       if (emp) emp.hireDate = newDate;
       saveState();
@@ -1020,7 +1011,6 @@
     }
 
     function renderPostHire() {
-      // Sidebar: All, Departments, Roles
       const depts = [...new Set(employees.map(e => e.department || 'Загальний'))].sort();
       const roles = [...new Set(employees.map(e => e.role || '—'))].sort();
 
@@ -1044,7 +1034,6 @@
         return `<button onclick="selectPostFilter('role', '${escapeAttr(r)}')" class="w-full px-3 py-2 rounded-xl text-sm flex items-center justify-between gap-2 transition ${active ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-50 font-medium'}"><span class="flex items-center gap-2 min-w-0"><i class="fa-regular fa-id-badge w-4 text-center text-xs"></i><span class="truncate">${escapeHtml(r)}</span></span><span class="px-2 py-0.5 text-xs rounded-full bg-slate-100">${cnt}</span></button>`;
       }).join('');
 
-      // Page Header Title
       if (isAll) {
         document.getElementById('postPageTitle').textContent = 'Весь штат';
         document.getElementById('postPageBadge').textContent = 'Усі департаменти та посади';
@@ -1076,7 +1065,6 @@
         return `<button onclick="activePostRiskTab='${t.id}'; renderEmployees();" class="px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition ${active ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50' : 'border-transparent text-slate-500 hover:text-slate-800'}">${t.label} <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${count}</span></button>`;
       }).join('');
 
-      // Charts
       const pieCtx = document.getElementById('teamPieChart').getContext('2d');
       if (teamPieChartInstance) teamPieChartInstance.destroy();
       teamPieChartInstance = new Chart(pieCtx, {
@@ -1566,43 +1554,65 @@
     }
 
     async function callGeminiWithFallback(payload, apiKey, preferredModel) {
-      const models = [...new Set([preferredModel, 'gemini-3.8-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.8-flash'])];
+      const models = [...new Set([
+        preferredModel,
+        'gemini-3.5-flash-lite',
+        'gemini-3.5-flash',
+        'gemini-3.8-flash'
+      ])].filter(m => m && m !== 'gemini-2.5-flash-lite' && m !== 'gemini-3.8-flash-lite');
+
       const errors = [];
       const btn = document.getElementById('analyzeBtn');
+
       for (const m of models) {
-        if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Пробуємо ${m}...</span>`;
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 20000);
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            signal: controller.signal
-          });
-          clearTimeout(timer);
-          if (res.status === 429 || res.status === 503 || res.status === 500 || res.status === 404) {
-            const e = await res.json().catch(() => ({}));
-            errors.push(`${m} (HTTP ${res.status}): ${e?.error?.message || 'перевантаження'}`);
-            continue;
+        const maxRetries = m === 'gemini-3.8-flash' ? 1 : 2;
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+          if (btn) {
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>${m} (${attempt}/${maxRetries})...</span>`;
           }
-          if (!res.ok) {
-            const e = await res.json().catch(() => ({}));
-            throw new Error(`${m} (HTTP ${res.status}): ${e?.error?.message || 'помилка запиту'}`);
-          }
-          return await res.json();
-        } catch (err) {
-          if (err.name === 'AbortError') {
-            errors.push(`${m}: тайм-аут (>20с)`);
-          } else {
-            errors.push(err.message || `${m}: мережева помилка`);
+          try {
+            const controller = new AbortController();
+            const timeoutMs = m === 'gemini-3.8-flash' ? 25000 : 18000;
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            const res = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+              }
+            );
+            clearTimeout(timer);
+
+            if (res.status === 503 || res.status === 429 || res.status === 500) {
+              errors.push(`${m} (HTTP ${res.status}): перевантаження`);
+              if (attempt < maxRetries) {
+                await new Promise(r => setTimeout(r, 1500));
+                continue;
+              }
+              break;
+            }
+            if (!res.ok) {
+              const e = await res.json().catch(() => ({}));
+              errors.push(`${m} (HTTP ${res.status}): ${e?.error?.message || 'помилка'}`);
+              break;
+            }
+            return await res.json();
+          } catch (err) {
+            if (err.name === 'AbortError') {
+              errors.push(`${m}: тайм-аут (>${Math.round((m === 'gemini-3.8-flash' ? 25000 : 18000)/1000)}с)`);
+            } else {
+              errors.push(`${m}: ${err.message || 'мережева помилка'}`);
+            }
+            break;
           }
         }
       }
-      throw new Error('Жодна модель не відповіла:\n• ' + errors.join('\n• '));
+      throw new Error('Сервери Google перевантажені:\n• ' + errors.join('\n• '));
     }
 
-   async function geminiAnalyzeResume(vacancy, resumeText, apiKey, model) {
+    async function geminiAnalyzeResume(vacancy, resumeText, apiKey, model) {
       const shortReq = String(vacancy.requirements || '').slice(0, 3000);
       const shortCV = String(resumeText || '').slice(0, 7000);
 
@@ -1627,8 +1637,8 @@
 3. Шкала CEFR: Intermediate = B1 (це НЕ нижче B1!). Якщо поруч написано «зі словником» / «базовий» — штрафуй саме за цю приписку.
 
 КРИТИЧНІ ПРАВИЛА ДЛЯ ПОЛЯ "name":
-1. Обов'язковий порядок: СПОЧАТКУ ПРІЗВИЩЕ, потім ІМ'Я, потім ПО БАТЬКОВІ (наприклад: якщо в тексті "Олександр Петрович Кравченко" -> поверни "Кравченко Олександр Петрович").
-2. Якщо якогось елемента немає в резюме, ОБОВ'ЯЗКОВО напиши замість нього слово "Невизначено" (наприклад: "Хлопук Олег Невизначено", або "Хлопук Невизначено Невизначено", або "Невизначено Невизначено Невизначено").
+1. Обов'язковий порядок: СПОЧАТКУ ПРІЗВИЩЕ, потім ІМ'Я, потім ПО БАТЬКОВІ.
+2. Якщо чогось немає — пиши слово "Невизначено".
 
 Вакансія: ${vacancy.title} (${vacancy.department || 'Загальний'})
 Вимоги: ${shortReq}
@@ -1639,8 +1649,7 @@
         generationConfig: {
           temperature: 0.1,
           maxOutputTokens: 4096,
-          responseMimeType: 'application/json',
-          thinkingConfig: { thinkingBudget: 0 }
+          responseMimeType: 'application/json'
         }
       };
 
@@ -1658,31 +1667,118 @@
       };
     }
 
+    function localFallbackAnalyze(vacancy, resumeText, manualName, manualContact) {
+      const email = (resumeText.match(/[\w.-]+@[\w.-]+\.\w+/) || [''])[0];
+      const phone = (resumeText.match(/\+?\d[\d\s\-()]{8,16}\d/) || [''])[0];
+      const tg = (resumeText.match(/@[a-zA-Z0-9_]{5,}/) || [''])[0];
+      const contact = manualContact || phone || email || tg || '—';
+
+      let name = manualName || '';
+      if (!name) {
+        const firstLine = (resumeText.split('\n').map(s => s.trim()).find(s => s.length > 5 && s.length < 60 && !s.includes('@') && !/\d/.test(s)) || '');
+        name = firstLine || 'Невизначено Невизначено Невизначено';
+      }
+
+      const stop = new Set(['та','і','в','на','з','для','до','від','що','як','або','по','при','у','за','це','не','є','а','але']);
+      const reqWords = [...new Set(
+        String(vacancy.requirements || '')
+          .toLowerCase()
+          .replace(/[^a-zа-яіїєґ0-9+#]/gi, ' ')
+          .split(/\s+/)
+          .filter(w => w.length >= 4 && !stop.has(w))
+      )];
+      const cvLow = resumeText.toLowerCase();
+      const matched = reqWords.filter(w => cvLow.includes(w));
+      const missing = reqWords.filter(w => !cvLow.includes(w));
+      const score = reqWords.length ? Math.min(95, Math.max(25, Math.round((matched.length / reqWords.length) * 100))) : 55;
+
+      return {
+        name,
+        contact,
+        score,
+        strengths: matched.length
+          ? `Локальний розбір (API перевантажений). Збіги з вимогами: ${matched.slice(0, 8).join(', ')}.`
+          : 'Резюме збережено локально (сервери Gemini тимчасово перевантажені).',
+        gaps: missing.length
+          ? `Варто уточнити на співбесіді: ${missing.slice(0, 6).join(', ')}.`
+          : 'Потрібна додаткова перевірка досвіду на співбесіді.',
+        structuredResume: resumeText.slice(0, 900) + (resumeText.length > 900 ? '...' : ''),
+        aiQuestions: [
+          'Розкажіть детальніше про ваш останній досвід роботи, пов’язаний із цією вакансією.',
+          'З якими інструментами або завданнями з опису вакансії ви працювали найчастіше?',
+          'Який ваш головний кейс або досягнення за останній рік?'
+        ]
+      };
+    }
+
     async function analyzeAndSaveCandidate() {
       const manualName = document.getElementById('candName').value.trim();
       const manualContact = document.getElementById('candContact').value.trim();
       const resumeText = document.getElementById('candResumeText').value.trim();
-      const errBox = document.getElementById('analyzeErrorBox'); errBox.classList.add('hidden');
+      const errBox = document.getElementById('analyzeErrorBox');
+      errBox.classList.add('hidden');
       if (!resumeText) { showToast('Завантажте або вставте текст резюме.', 'error'); return; }
-      const apiKey = getApiKey();
-      if (!apiKey) { errBox.classList.remove('hidden'); errBox.textContent = 'Спочатку додайте Gemini API ключ зліва внизу.'; return; }
 
       const vac = vacancies.find(v => v.id === document.getElementById('candVacancySelect').value);
-      const btn = document.getElementById('analyzeBtn'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Аналізуємо...</span>';
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Аналізуємо...</span>';
+
       try {
-        const a = await geminiAnalyzeResume(vac, resumeText, apiKey, getApiModel());
+        const apiKey = getApiKey();
+        let a = null;
+        let usedFallback = false;
+
+        if (apiKey) {
+          try {
+            a = await geminiAnalyzeResume(vac, resumeText, apiKey, getApiModel());
+          } catch (apiErr) {
+            console.warn('Gemini failed, using local fallback:', apiErr.message);
+            a = localFallbackAnalyze(vac, resumeText, manualName, manualContact);
+            usedFallback = true;
+          }
+        } else {
+          a = localFallbackAnalyze(vac, resumeText, manualName, manualContact);
+          usedFallback = true;
+        }
+
         const finalName = (a.name && a.name.trim()) ? a.name.trim() : (manualName || 'Невизначено Невизначено Невизначено');
         const finalContact = manualContact || a.contact || '—';
+
         candidates.push({
-          id: 'cand_' + Date.now(), vacancyId: vac.id, name: finalName, contact: finalContact, resumeText,
-          score: a.score, strengths: a.strengths, gaps: a.gaps, structuredResume: a.structuredResume,
-          status: 'Новий', offerStartDate: '',
-          questions: [...vac.baseQuestions.map(q => ({ source: 'Базове', question: q, note: '' })), ...a.aiQuestions.map(q => ({ source: 'ШІ', question: q, note: '' }))],
+          id: 'cand_' + Date.now(),
+          vacancyId: vac.id,
+          name: finalName,
+          contact: finalContact,
+          resumeText,
+          score: a.score,
+          strengths: a.strengths,
+          gaps: a.gaps,
+          structuredResume: a.structuredResume,
+          status: 'Новий',
+          offerStartDate: '',
+          questions: [
+            ...vac.baseQuestions.map(q => ({ source: 'Базове', question: q, note: '' })),
+            ...a.aiQuestions.map(q => ({ source: usedFallback ? 'Локально' : 'ШІ', question: q, note: '' }))
+          ],
           createdAt: new Date().toISOString()
         });
-        saveState(); closeModal('addCandidateModal'); renderAll(); showToast(`Додано «${finalName}»! Match: ${a.score}%`, 'success');
-      } catch (e) { errBox.classList.remove('hidden'); errBox.textContent = e.message; }
-      finally { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Аналізувати через ШІ</span>'; }
+        saveState();
+        closeModal('addCandidateModal');
+        renderAll();
+        showToast(
+          usedFallback
+            ? `API Google перевантажений — збережено локально! «${finalName}» (${a.score}%)`
+            : `Додано «${finalName}» через ШІ! Match: ${a.score}%`,
+          usedFallback ? 'info' : 'success'
+        );
+      } catch (e) {
+        errBox.classList.remove('hidden');
+        errBox.textContent = e.message;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Аналізувати через ШІ</span>';
+      }
     }
 
     function renderCandidates() {
@@ -1799,7 +1895,11 @@
 
     // ================= API KEY & HELPERS =================
     function getApiKey() { return (localStorage.getItem('recruitai_gemini_key') || '').trim(); }
-    function getApiModel() { return localStorage.getItem('recruitai_gemini_model') || 'gemini-3.8-flash-lite'; }
+    function getApiModel() {
+      const saved = localStorage.getItem('recruitai_gemini_model');
+      if (!saved || saved === 'gemini-2.5-flash-lite' || saved === 'gemini-3.8-flash-lite') return 'gemini-3.5-flash-lite';
+      return saved;
+    }
 
     function updateApiKeyIndicator() {
       const hasKey = Boolean(getApiKey());
@@ -1884,4 +1984,3 @@
   </script>
 </body>
 </html>
-```[cite: 24]
