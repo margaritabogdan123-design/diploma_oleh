@@ -682,7 +682,7 @@
 
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">Текст резюме *</label>
-          <textarea id="candResumeText" rows="6" placeholder="Після завантаження файлу текст з'явиться тут автоматично." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl custom-scroll"></textarea>
+          <textarea id="candResumeText" rows="6" oninput="autoExtractContactFromText(this.value)" placeholder="Після завантаження файлу або вставки тексту — контакти та ПІБ визначаться автоматично." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl custom-scroll"></textarea>
         </div>
         <div id="analyzeErrorBox" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700"></div>
       </div>
@@ -1552,13 +1552,26 @@
       } catch (err) { statusEl.textContent = 'Помилка'; showToast(err.message, 'error'); }
     }
 
+    function autoExtractContactFromText(text) {
+      if (!text) return;
+      const contactInput = document.getElementById('candContact');
+      if (!contactInput.value.trim()) {
+        const emailMatch = text.match(/[\w.-]+@[\w.-]+\.\w+/);
+        const phoneMatch = text.match(/\+?\d[\d\s\-()]{8,16}\d/);
+        const tgMatch = text.match(/@[a-zA-Z0-9_]{5,}/);
+        if (phoneMatch) contactInput.value = phoneMatch[0].trim();
+        else if (emailMatch) contactInput.value = emailMatch[0].trim();
+        else if (tgMatch) contactInput.value = tgMatch[0].trim();
+      }
+    }
+
     async function callGeminiWithFallback(payload, apiKey, preferredModel) {
       const models = [...new Set([preferredModel, 'gemini-3.8-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.8-flash'])];
       let lastErr = null;
       for (const m of models) {
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 15000);
+          const timer = setTimeout(() => controller.abort(), 40000);
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1566,7 +1579,7 @@
             signal: controller.signal
           });
           clearTimeout(timer);
-          if (res.status === 429 || res.status === 503 || res.status === 500) {
+          if (res.status === 429 || res.status === 503 || res.status === 500 || res.status === 404) {
             const e = await res.json().catch(() => ({}));
             lastErr = new Error(`${m}: ${e?.error?.message || 'High demand / перевантаження'}`);
             continue;
@@ -1577,7 +1590,7 @@
           }
           return await res.json();
         } catch (err) {
-          lastErr = err.name === 'AbortError' ? new Error(`${m}: тайм-аут (>15с)`) : err;
+          lastErr = err.name === 'AbortError' ? new Error(`${m}: тайм-аут (>40с)`) : err;
         }
       }
       throw lastErr || new Error('Усі моделі зараз перевантажені, спробуйте за хвилину.');
@@ -1588,8 +1601,19 @@
       const shortReq = String(vacancy.requirements || '').slice(0, 1200);
       const shortCV = String(resumeText || '').slice(0, 4500);
 
-      const prompt = `HR-аналіз українською. Поверни ТІЛЬКИ короткий JSON:
-{"name":"ПІБ","contact":"тел/email/tg","score":0-100,"strengths":"2 речення","gaps":"1-2 речення","structuredResume":"коротко по пунктах: Досвід, Освіта, Навички","aiQuestions":["питання 1","питання 2","питання 3"]}
+      const prompt = `HR-аналіз українською. Поверни ТІЛЬКИ JSON без markdown:
+{
+  "name": "Прізвище Ім'я По-батькові",
+  "contact": "тел / email / telegram",
+  "score": 0-100,
+  "strengths": "2 речення",
+  "gaps": "1-2 речення",
+  "structuredResume": "коротко по пунктах: Досвід, Освіта, Навички",
+  "aiQuestions": ["питання 1", "питання 2", "питання 3"]
+}
+КРИТИЧНІ ПРАВИЛА для поля "name":
+1. Обов'язковий порядок: СПОЧАТКУ ПРІЗВИЩЕ, потім ІМ'Я, потім ПО БАТЬКОВІ (наприклад: якщо в тексті "Олександр Петрович Кравченко" -> поверни "Кравченко Олександр Петрович").
+2. Якщо якогось елемента немає в резюме, ОБОВ'ЯЗКОВО напиши замість нього слово "Невизначено" (наприклад: "Хлопук Олег Невизначено", або "Хлопук Невизначено Невизначено", або "Невизначено Невизначено Невизначено").
 Вакансія: ${vacancy.title} (${vacancy.department || 'Загальний'})
 Вимоги: ${shortReq}
 Резюме: ${shortCV}`;
@@ -1630,7 +1654,7 @@
       const btn = document.getElementById('analyzeBtn'); btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Аналізуємо...</span>';
       try {
         const a = await geminiAnalyzeResume(vac, resumeText, apiKey, getApiModel());
-        const finalName = manualName || a.name || 'Кандидат без імені';
+        const finalName = (a.name && a.name.trim()) ? a.name.trim() : (manualName || 'Невизначено Невизначено Невизначено');
         const finalContact = manualContact || a.contact || '—';
         candidates.push({
           id: 'cand_' + Date.now(), vacancyId: vac.id, name: finalName, contact: finalContact, resumeText,
