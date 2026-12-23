@@ -803,9 +803,9 @@
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Модель Gemini</label>
           <select id="apiModelSelect" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white">
-            <option value="gemini-3.8-flash-lite">gemini-3.8-flash-lite (найшвидша, мінімум помилок High Demand)</option>
-            <option value="gemini-3.8-flash">gemini-3.8-flash (збалансована)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (резервна, дуже швидка)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (найшвидша, рекомендована Google)</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash (збалансована)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (резервна)</option>
           </select>
         </div>
         <div id="apiTestStatus" class="hidden rounded-xl p-3 text-xs"></div>
@@ -893,7 +893,6 @@
     let candidates = JSON.parse(localStorage.getItem('recruitai_candidates') || '[]');
     let employees = (JSON.parse(localStorage.getItem('recruitai_employees') || 'null') || DEMO_EMPLOYEES).map(e => ({ ...e, department: e.department || 'Загальний' }));
 
-    // Filters: type = 'all' | 'dept' | 'vac' (for pre) / 'role' (for post)
     let preFilter = JSON.parse(localStorage.getItem('recruitai_pre_filter') || 'null') || { type: 'all', value: '__all__' };
     let postFilter = JSON.parse(localStorage.getItem('recruitai_post_filter') || 'null') || { type: 'all', value: '__all__' };
 
@@ -1005,7 +1004,6 @@
       const c = candidates.find(x => x.id === currentDetailCandidateId);
       if (!c) return;
       c.offerStartDate = newDate;
-      // Sync to Post-Hire employee if already exists
       const emp = employees.find(e => e.name.toLowerCase() === c.name.toLowerCase());
       if (emp) emp.hireDate = newDate;
       saveState();
@@ -1020,7 +1018,6 @@
     }
 
     function renderPostHire() {
-      // Sidebar: All, Departments, Roles
       const depts = [...new Set(employees.map(e => e.department || 'Загальний'))].sort();
       const roles = [...new Set(employees.map(e => e.role || '—'))].sort();
 
@@ -1044,7 +1041,6 @@
         return `<button onclick="selectPostFilter('role', '${escapeAttr(r)}')" class="w-full px-3 py-2 rounded-xl text-sm flex items-center justify-between gap-2 transition ${active ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'text-slate-600 hover:bg-slate-50 font-medium'}"><span class="flex items-center gap-2 min-w-0"><i class="fa-regular fa-id-badge w-4 text-center text-xs"></i><span class="truncate">${escapeHtml(r)}</span></span><span class="px-2 py-0.5 text-xs rounded-full bg-slate-100">${cnt}</span></button>`;
       }).join('');
 
-      // Page Header Title
       if (isAll) {
         document.getElementById('postPageTitle').textContent = 'Весь штат';
         document.getElementById('postPageBadge').textContent = 'Усі департаменти та посади';
@@ -1076,7 +1072,6 @@
         return `<button onclick="activePostRiskTab='${t.id}'; renderEmployees();" class="px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 transition ${active ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50' : 'border-transparent text-slate-500 hover:text-slate-800'}">${t.label} <span class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600">${count}</span></button>`;
       }).join('');
 
-      // Charts
       const pieCtx = document.getElementById('teamPieChart').getContext('2d');
       if (teamPieChartInstance) teamPieChartInstance.destroy();
       teamPieChartInstance = new Chart(pieCtx, {
@@ -1566,14 +1561,14 @@
     }
 
     async function callGeminiWithFallback(payload, apiKey, preferredModel) {
-      const models = [...new Set([preferredModel, 'gemini-3.8-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.8-flash'])];
+      const models = [...new Set([preferredModel, 'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'])];
       const errors = [];
       const btn = document.getElementById('analyzeBtn');
       for (const m of models) {
         if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Пробуємо ${m}...</span>`;
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 20000);
+          const timer = setTimeout(() => controller.abort(), 45000);
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1593,7 +1588,7 @@
           return await res.json();
         } catch (err) {
           if (err.name === 'AbortError') {
-            errors.push(`${m}: тайм-аут (>20с)`);
+            errors.push(`${m}: тайм-аут (>45с)`);
           } else {
             errors.push(err.message || `${m}: мережева помилка`);
           }
@@ -1603,7 +1598,6 @@
     }
 
     async function geminiAnalyzeResume(vacancy, resumeText, apiKey, model) {
-      // Экономим токены: обрезаем слишком длинные тексты
       const shortReq = String(vacancy.requirements || '').slice(0, 1200);
       const shortCV = String(resumeText || '').slice(0, 4500);
 
@@ -1788,7 +1782,7 @@
 
     // ================= API KEY & HELPERS =================
     function getApiKey() { return (localStorage.getItem('recruitai_gemini_key') || '').trim(); }
-    function getApiModel() { return localStorage.getItem('recruitai_gemini_model') || 'gemini-3.8-flash-lite'; }
+    function getApiModel() { return localStorage.getItem('recruitai_gemini_model') || 'gemini-3.5-flash-lite'; }
 
     function updateApiKeyIndicator() {
       const hasKey = Boolean(getApiKey());
@@ -1873,4 +1867,3 @@
   </script>
 </body>
 </html>
-```[cite: 24]
