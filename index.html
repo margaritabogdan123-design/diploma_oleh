@@ -803,7 +803,9 @@
         <div>
           <label class="block text-sm font-medium text-slate-700 mb-1">Модель Gemini</label>
           <select id="apiModelSelect" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white">
-            <option value="gemini-3.8-flash">gemini-3.8-flash (рекомендована)</option>
+            <option value="gemini-3.8-flash-lite">gemini-3.8-flash-lite (найшвидша, мінімум помилок High Demand)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (збалансована)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (резервна, дуже швидка)</option>
           </select>
         </div>
         <div id="apiTestStatus" class="hidden rounded-xl p-3 text-xs"></div>
@@ -1550,30 +1552,59 @@
       } catch (err) { statusEl.textContent = 'Помилка'; showToast(err.message, 'error'); }
     }
 
-    async function geminiAnalyzeResume(vacancy, resumeText, apiKey, model) {
-      const prompt = `Ти досвідчений HR-аналітик (як у PeopleForce). Проаналізуй резюме відносно вакансії УКРАЇНСЬКОЮ мовою.
-Поверни СТРОГО JSON без markdown:
-{
-  "name": "ПІБ кандидата з резюме",
-  "contact": "телефон, email або telegram з резюме",
-  "score": 0-100,
-  "strengths": "2-4 речення про сильні сторони",
-  "gaps": "1-3 речення про прогалини або ризики",
-  "structuredResume": "Структурований виклад резюме по пунктах (Досвід, Освіта, Навички, Мови) у зручному читабельному тексті з маркерами •",
-  "aiQuestions": ["питання 1", "питання 2", "питання 3"]
-}
-ВАКАНСІЯ: ${vacancy.title} (${vacancy.department || 'Загальний'})
-ВИМОГИ:
-${vacancy.requirements}
-РЕЗЮМЕ:
-${resumeText}`;
+    async function callGeminiWithFallback(payload, apiKey, preferredModel) {
+      const models = [...new Set([preferredModel, 'gemini-3.8-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.8-flash'])];
+      let lastErr = null;
+      for (const m of models) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 15000);
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (res.status === 429 || res.status === 503 || res.status === 500) {
+            const e = await res.json().catch(() => ({}));
+            lastErr = new Error(`${m}: ${e?.error?.message || 'High demand / перевантаження'}`);
+            continue;
+          }
+          if (!res.ok) {
+            const e = await res.json().catch(() => ({}));
+            throw new Error(e?.error?.message || `HTTP ${res.status}`);
+          }
+          return await res.json();
+        } catch (err) {
+          lastErr = err.name === 'AbortError' ? new Error(`${m}: тайм-аут (>15с)`) : err;
+        }
+      }
+      throw lastErr || new Error('Усі моделі зараз перевантажені, спробуйте за хвилину.');
+    }
 
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.25, responseMimeType: 'application/json' } })
-      });
-      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e?.error?.message || `HTTP ${res.status}`); }
-      const raw = (await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    async function geminiAnalyzeResume(vacancy, resumeText, apiKey, model) {
+      // Экономим токены: обрезаем слишком длинные тексты
+      const shortReq = String(vacancy.requirements || '').slice(0, 1200);
+      const shortCV = String(resumeText || '').slice(0, 4500);
+
+      const prompt = `HR-аналіз українською. Поверни ТІЛЬКИ короткий JSON:
+{"name":"ПІБ","contact":"тел/email/tg","score":0-100,"strengths":"2 речення","gaps":"1-2 речення","structuredResume":"коротко по пунктах: Досвід, Освіта, Навички","aiQuestions":["питання 1","питання 2","питання 3"]}
+Вакансія: ${vacancy.title} (${vacancy.department || 'Загальний'})
+Вимоги: ${shortReq}
+Резюме: ${shortCV}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: 600,
+          responseMimeType: 'application/json'
+        }
+      };
+
+      const data = await callGeminiWithFallback(payload, apiKey, model);
+      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const p = JSON.parse(raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim());
       return {
         name: p.name || '',
@@ -1727,7 +1758,7 @@ ${resumeText}`;
 
     // ================= API KEY & HELPERS =================
     function getApiKey() { return (localStorage.getItem('recruitai_gemini_key') || '').trim(); }
-    function getApiModel() { return localStorage.getItem('recruitai_gemini_model') || 'gemini-3.8-flash'; }
+    function getApiModel() { return localStorage.getItem('recruitai_gemini_model') || 'gemini-3.8-flash-lite'; }
 
     function updateApiKeyIndicator() {
       const hasKey = Boolean(getApiKey());
@@ -1762,7 +1793,7 @@ ${resumeText}`;
 
     function openSettingsModal() {
       document.getElementById('apiKeyInput').value = getApiKey();
-      document.getElementById('apiModelSelect').value = 'gemini-3.8-flash';
+      document.getElementById('apiModelSelect').value = getApiModel();
       document.getElementById('apiTestStatus').classList.add('hidden');
       openModal('settingsModal');
     }
