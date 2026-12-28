@@ -1014,54 +1014,73 @@
   </div>
 
   <!-- ================= MODAL: Pre-Hire Add Candidate ================= -->
+  <!-- ================= MODAL: Pre-Hire Add Candidate (Single & Mass) ================= -->
   <div id="addCandidateModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
         <div>
-          <h3 class="font-bold text-lg text-slate-900">Додати кандидата</h3>
-          <p class="text-xs text-slate-500">Завантажте резюме — ШІ сам витягне ПІБ, контакти та структурує текст</p>
+          <h3 class="font-bold text-lg text-slate-900">Додати кандидата (1 або пакет)</h3>
+          <p class="text-xs text-slate-500">Виберіть вакансію та завантажте одразу хоч 100 резюме — ШІ сам витягне контакти, оцінить і підкаже кращу вакансію</p>
         </div>
         <button onclick="closeModal('addCandidateModal')" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scroll">
         <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">1. Цільова вакансія *</label>
+          <select id="candVacancySelect" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white"></select>
+        </div>
+
+        <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="block text-sm font-medium text-slate-700">1. Завантажте резюме (.pdf, .docx, .txt) *</label>
+            <label class="block text-xs font-semibold text-slate-700">2. Виберіть резюме з папки (.pdf, .docx, .txt) — можна одразу багато *</label>
             <span id="fileParseStatus" class="text-xs font-medium text-indigo-600"></span>
           </div>
-          <label class="flex items-center justify-center gap-2 w-full px-4 py-3 border-2 border-dashed border-slate-300 hover:border-indigo-400 hover:bg-indigo-50/40 rounded-xl cursor-pointer transition text-sm text-slate-600">
-            <i class="fa-solid fa-cloud-arrow-up text-indigo-500"></i>
-            <span>Вибрати файл резюме</span>
-            <input id="resumeFileInput" type="file" accept=".pdf,.docx,.txt" class="hidden" onchange="handleFileUpload(event)" />
+          <label class="flex flex-col items-center justify-center gap-1.5 w-full px-4 py-5 border-2 border-dashed border-indigo-300 hover:border-indigo-500 hover:bg-indigo-50/40 rounded-2xl cursor-pointer transition text-sm text-indigo-700">
+            <i class="fa-solid fa-folder-open text-2xl"></i>
+            <span class="font-semibold">Відкрити папку та вибрати файли (Ctrl+A для всіх)</span>
+            <span class="text-[11px] text-slate-500">1 файл — заповнить поля нижче; 2+ файлів — запустить швидкий масовий розбір</span>
+            <input id="resumeFileInput" type="file" multiple accept=".pdf,.docx,.txt" class="hidden" onchange="handleUnifiedResumeUpload(event)" />
           </label>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">ПІБ (заповниться автоматично або вручну)</label>
-            <input id="candName" type="text" placeholder="ШІ витягне з резюме..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" />
+        <!-- Progress & Smart Routing Suggestions for Mass Upload -->
+        <div id="massUploadPanel" class="hidden space-y-3">
+          <div class="flex items-center justify-between text-xs font-semibold text-indigo-700">
+            <span id="massProgressLabel">Готуємось до розбору...</span>
+            <span id="massProgressPct">0%</span>
           </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="massProgressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="massSmartSuggestions" class="space-y-2 max-h-56 overflow-y-auto custom-scroll"></div>
+          <div id="massResultsList" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll text-xs"></div>
+        </div>
+
+        <!-- Single Candidate Fields -->
+        <div id="singleCandidateFields" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">ПІБ (заповниться автоматично або вручну)</label>
+              <input id="candName" type="text" placeholder="ШІ витягне з резюме..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Контакт (Telegram / Email / Тел.)</label>
+              <input id="candContact" type="text" placeholder="ШІ витягне з резюме..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" />
+            </div>
+          </div>
+
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">Контакт (Telegram / Email / Тел.)</label>
-            <input id="candContact" type="text" placeholder="ШІ витягне з резюме..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl" />
+            <label class="block text-xs font-medium text-slate-700 mb-1">Текст резюме *</label>
+            <textarea id="candResumeText" rows="5" oninput="autoExtractContactFromText(this.value)" placeholder="Або вставте текст вручну, якщо завантажуєте одного кандидата." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl custom-scroll"></textarea>
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">Вакансія *</label>
-          <select id="candVacancySelect" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl bg-white"></select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1">Текст резюме *</label>
-          <textarea id="candResumeText" rows="6" oninput="autoExtractContactFromText(this.value)" placeholder="Після завантаження файлу або вставки тексту — контакти та ПІБ визначаться автоматично." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl custom-scroll"></textarea>
-        </div>
         <div id="analyzeErrorBox" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700 whitespace-pre-line"></div>
       </div>
       <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
         <span id="analyzeModeHint" class="text-xs text-slate-500"></span>
         <div class="flex gap-2">
-          <button onclick="closeModal('addCandidateModal')" class="px-4 py-2 text-sm font-medium rounded-xl text-slate-600 hover:bg-slate-200/70 transition">Скасувати</button>
+          <button onclick="closeModal('addCandidateModal')" class="px-4 py-2 text-sm font-medium rounded-xl text-slate-600 hover:bg-slate-200/70 transition">Закрити</button>
           <button id="analyzeBtn" onclick="analyzeAndSaveCandidate()" class="px-5 py-2 text-sm font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-2 transition">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
             <span>Аналізувати через ШІ</span>
@@ -2422,9 +2441,202 @@
       document.getElementById('candResumeText').value = '';
       document.getElementById('fileParseStatus').textContent = '';
       document.getElementById('analyzeErrorBox').classList.add('hidden');
+      document.getElementById('massUploadPanel').classList.add('hidden');
+      document.getElementById('singleCandidateFields').classList.remove('hidden');
+      document.getElementById('massSmartSuggestions').innerHTML = '';
+      document.getElementById('massResultsList').innerHTML = '';
+      document.getElementById('analyzeBtn').classList.remove('hidden');
+
       const selectedVacId = preFilter.type === 'vac' ? preFilter.value : (vacancies[0]?.id || '');
-      document.getElementById('candVacancySelect').innerHTML = vacancies.map(v => `<option value="${v.id}" ${v.id === selectedVacId ? 'selected' : ''}>${escapeHtml(v.title)} (${escapeHtml(v.department || 'Загальний')})</option>`).join('');
-      updateApiKeyIndicator(); openModal('addCandidateModal');
+      document.getElementById('candVacancySelect').innerHTML = vacancies.map(v =>
+        `<option value="${v.id}" ${v.id === selectedVacId ? 'selected' : ''}>${escapeHtml(v.title)} (${escapeHtml(v.department || 'Загальний')})</option>`
+      ).join('');
+      updateApiKeyIndicator();
+      openModal('addCandidateModal');
+    }
+
+    async function handleUnifiedResumeUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      // Якщо вибрали 1 файл — звичайний режим з попереднім переглядом
+      if (files.length === 1) {
+        const statusEl = document.getElementById('fileParseStatus');
+        statusEl.textContent = 'Читаємо файл...';
+        try {
+          const text = await extractTextFromFile(files[0]);
+          document.getElementById('candResumeText').value = text;
+          statusEl.textContent = `Прочитано (${text.length} симв.)`;
+          autoExtractContactFromText(text);
+        } catch (err) {
+          statusEl.textContent = 'Помилка';
+          showToast(err.message, 'error');
+        }
+        event.target.value = '';
+        return;
+      }
+
+      // Якщо вибрали 2+ файлів — швидкий пакетний режим (по 3 паралельно)
+      const targetVac = vacancies.find(v => v.id === document.getElementById('candVacancySelect').value);
+      if (!targetVac) { showToast('Спочатку створіть хоча б одну вакансію.', 'error'); return; }
+
+      document.getElementById('singleCandidateFields').classList.add('hidden');
+      document.getElementById('analyzeBtn').classList.add('hidden');
+      document.getElementById('massUploadPanel').classList.remove('hidden');
+
+      const progLabel = document.getElementById('massProgressLabel');
+      const progPct = document.getElementById('massProgressPct');
+      const progBar = document.getElementById('massProgressBar');
+      const sugBox = document.getElementById('massSmartSuggestions');
+      const resBox = document.getElementById('massResultsList');
+      sugBox.innerHTML = '';
+      resBox.innerHTML = '';
+
+      const apiKey = getApiKey();
+      const CONCURRENCY = 3; // оптимально для швидкості та лімітів API
+      let done = 0;
+
+      const processOne = async (file, idx) => {
+        try {
+          const text = await extractTextFromFile(file);
+          let analysis = null;
+          if (apiKey) {
+            try {
+              analysis = await geminiAnalyzeWithRouting(targetVac, vacancies, text, apiKey, getApiModel());
+            } catch {
+              analysis = localFallbackAnalyze(targetVac, text, file.name.replace(/\.[^.]+$/, ''), '');
+            }
+          } else {
+            analysis = localFallbackAnalyze(targetVac, text, file.name.replace(/\.[^.]+$/, ''), '');
+          }
+
+          const candId = 'cand_' + Date.now() + '_' + idx;
+          const cand = {
+            id: candId,
+            vacancyId: targetVac.id,
+            name: (analysis.name || file.name.replace(/\.[^.]+$/, '')).trim(),
+            contact: analysis.contact || '—',
+            resumeText: text,
+            score: analysis.score,
+            scorecard: { hard: 0, soft: 0, culture: 0, motivation: 0 },
+            strengths: analysis.strengths,
+            gaps: analysis.gaps,
+            structuredResume: analysis.structuredResume,
+            status: analysis.score < 45 ? 'Резерв' : 'Новий',
+            offerStartDate: '',
+            questions: [
+              ...(targetVac.baseQuestions || []).map(q => ({ source: 'Базове', question: q, note: '' })),
+              ...(analysis.aiQuestions || []).map(q => ({ source: 'ШІ', question: q, note: '' }))
+            ],
+            createdAt: new Date().toISOString()
+          };
+          candidates.push(cand);
+
+          // Розумна підказка про перенесення на кращу вакансію
+          if (analysis.betterVacancyId && analysis.betterVacancyId !== targetVac.id && analysis.betterScore > analysis.score + 10) {
+            const altVac = vacancies.find(v => v.id === analysis.betterVacancyId);
+            if (altVac) {
+              const cardId = `sug_${candId}`;
+              sugBox.insertAdjacentHTML('beforeend', `
+                <div id="${cardId}" class="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="text-amber-900">
+                    <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>
+                    <strong>${escapeHtml(cand.name)}</strong> подався на «${escapeHtml(targetVac.title)}» (${cand.score}%), але краще підходить на <strong>«${escapeHtml(altVac.title)}» (${analysis.betterScore}%)</strong>.
+                    <div class="text-[11px] text-amber-800/80 mt-0.5">${escapeHtml(analysis.betterReason || 'Сильніший збіг за досвідом')}</div>
+                  </div>
+                  <button onclick="moveCandidateToVacancy('${cand.id}', '${altVac.id}', ${analysis.betterScore}, '${cardId}')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0 transition">
+                    Перенести на «${escapeHtml(altVac.title)}»
+                  </button>
+                </div>
+              `);
+            }
+          }
+
+          const badgeCls = cand.score >= 75 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : cand.score >= 50 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200';
+          resBox.insertAdjacentHTML('beforeend', `
+            <div class="p-2.5 rounded-xl border ${badgeCls} flex items-center justify-between gap-2">
+              <div class="truncate"><strong>${escapeHtml(cand.name)}</strong> <span class="opacity-75">• ${escapeHtml(cand.contact)}</span></div>
+              <span class="font-extrabold shrink-0">${cand.score}%</span>
+            </div>
+          `);
+        } catch (err) {
+          resBox.insertAdjacentHTML('beforeend', `<div class="p-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200">Помилка «${escapeHtml(file.name)}»: ${escapeHtml(err.message)}</div>`);
+        } finally {
+          done++;
+          const pct = Math.round((done / files.length) * 100);
+          progLabel.textContent = done < files.length ? `Оброблено ${done} з ${files.length}...` : `Готово! Усі ${files.length} резюме розібрано та додано.`;
+          progPct.textContent = `${pct}%`;
+          progBar.style.width = `${pct}%`;
+        }
+      };
+
+      // Запуск хвилями по 3 файли одночасно
+      for (let i = 0; i < files.length; i += CONCURRENCY) {
+        await Promise.all(files.slice(i, i + CONCURRENCY).map((f, j) => processOne(f, i + j)));
+      }
+
+      saveState();
+      renderAll();
+      showToast(`Пакетний розбір завершено: ${files.length} резюме!`, 'success');
+      event.target.value = '';
+    }
+
+    async function geminiAnalyzeWithRouting(targetVac, allVacancies, resumeText, apiKey, model) {
+      const otherVacs = allVacancies
+        .filter(v => v.id !== targetVac.id)
+        .map(v => `- ID: "${v.id}" | Назва: "${v.title}" | Вимоги: ${String(v.requirements || '').slice(0, 220)}`)
+        .join('\n');
+
+      const prompt = `Ти суворий Head of HR. Проведи аудит резюме під цільову вакансію українською.
+ТАКОЖ перевір, чи не підходить кандидат ЗНАЧНО краще на іншу відкриту вакансію компанії.
+Поверни ТІЛЬКИ JSON:
+{
+  "name": "Прізвище Ім'я По-батькові",
+  "contact": "Телефон / Telegram / Email",
+  "score": 0-100,
+  "strengths": "",
+  "gaps": "",
+  "structuredResume": "",
+  "aiQuestions": ["", "", ""],
+  "betterVacancyId": "ID іншої вакансії або порожній рядок",
+  "betterScore": 0-100,
+  "betterReason": "коротко чому краще підійде туди"
+}
+Цільова вакансія: ${targetVac.title}. Вимоги: ${String(targetVac.requirements || '').slice(0, 2000)}.
+${otherVacs ? `ІНШІ ВІДКРИТІ ВАКАНСІЇ:\n${otherVacs}\n` : ''}
+Резюме: ${String(resumeText || '').slice(0, 6000)}.`;
+
+      const data = await callGeminiWithFallback({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 4096, responseMimeType: 'application/json' }
+      }, apiKey, model);
+
+      const p = JSON.parse((data?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim());
+      return {
+        name: p.name || '',
+        contact: p.contact || '',
+        score: Math.max(0, Math.min(100, Number(p.score) || 50)),
+        strengths: String(p.strengths || ''),
+        gaps: String(p.gaps || ''),
+        structuredResume: String(p.structuredResume || ''),
+        aiQuestions: Array.isArray(p.aiQuestions) ? p.aiQuestions : [],
+        betterVacancyId: p.betterVacancyId || '',
+        betterScore: Number(p.betterScore) || 0,
+        betterReason: String(p.betterReason || '')
+      };
+    }
+
+    function moveCandidateToVacancy(candId, newVacId, newScore, cardElId) {
+      const c = candidates.find(x => x.id === candId);
+      const v = vacancies.find(x => x.id === newVacId);
+      if (!c || !v) return;
+      c.vacancyId = newVacId;
+      if (newScore) c.score = newScore;
+      saveState();
+      renderAll();
+      const el = document.getElementById(cardElId);
+      if (el) el.innerHTML = `<span class="text-emerald-700 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>${escapeHtml(c.name)} успішно перенесено на «${escapeHtml(v.title)}»!</span>`;
+      showToast(`«${c.name}» перенесено на «${v.title}»`, 'success');
     }
 
     async function handleFileUpload(event) {
