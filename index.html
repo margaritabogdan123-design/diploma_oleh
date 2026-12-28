@@ -259,9 +259,20 @@
                 <option value="date_desc">Спочатку нові</option>
               </select>
             </div>
-            <div class="relative">
-              <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-              <input id="searchInput" oninput="renderCandidates()" type="text" placeholder="Пошук за ім'ям або контактом..." class="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64" />
+            <div class="flex items-center gap-2">
+              <!-- Search Mode Toggle: Name vs Phone -->
+              <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-full border border-slate-200 shrink-0" title="Перемкнути режим пошуку: ПІБ / Телефон">
+                <button id="searchModeNameBtn" type="button" onclick="setSearchMode('name')" title="Пошук за ПІБ або контактом" class="w-8 h-8 rounded-full flex items-center justify-center text-xs transition bg-white text-indigo-600 shadow-xs">
+                  <i class="fa-solid fa-user"></i>
+                </button>
+                <button id="searchModePhoneBtn" type="button" onclick="setSearchMode('phone')" title="Пошук за номером телефону (без дужок і пробілів)" class="w-8 h-8 rounded-full flex items-center justify-center text-xs transition text-slate-500 hover:text-slate-800">
+                  <i class="fa-solid fa-phone"></i>
+                </button>
+              </div>
+              <div class="relative flex-1 sm:flex-initial">
+                <i id="searchInputIcon" class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input id="searchInput" oninput="onCandidateSearchInput()" type="text" placeholder="Пошук за ім'ям або контактом..." class="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 w-full sm:w-64" />
+              </div>
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -940,6 +951,7 @@
     let postFilter = JSON.parse(localStorage.getItem('recruitai_post_filter') || 'null') || { type: 'all', value: '__all__' };
 
     let activePreStatusTab = '__all__';
+    let searchMode = 'name'; // 'name' | 'phone'
     let activePostRiskTab = '__all__';
     let isVacancyCollapsed = JSON.parse(localStorage.getItem('recruitai_vac_collapsed') || 'false');
     let currentDetailCandidateId = null;
@@ -2004,7 +2016,7 @@ ${otherVacs ? `ІНШІ ВІДКРИТІ ВАКАНСІЇ:\n${otherVacs}\n` : ''
       const email = (resumeText.match(/[\w.-]+@[\w.-]+\.\w+/) || [''])[0];
       const phone = (resumeText.match(/\+?\d[\d\s\-()]{8,16}\d/) || [''])[0];
       const tg = (resumeText.match(/@[a-zA-Z0-9_]{5,}/) || [''])[0];
-      const contact = manualContact || phone || email || tg || '—';
+      const contact = manualContact || (phone ? formatDisplayPhone(phone) : '') || email || tg || '—';
 
       let name = manualName || '';
       if (!name) {
@@ -2076,7 +2088,8 @@ ${otherVacs ? `ІНШІ ВІДКРИТІ ВАКАНСІЇ:\n${otherVacs}\n` : ''
         }
 
         const finalName = (a.name && a.name.trim()) ? a.name.trim() : (manualName || 'Невизначено Невизначено Невизначено');
-        const finalContact = manualContact || a.contact || '—';
+        const rawContact = manualContact || a.contact || '—';
+        const finalContact = rawContact.includes('@') ? rawContact : (rawContact.replace(/\D/g, '').length >= 9 ? formatDisplayPhone(rawContact) : rawContact);
 
         candidates.push({
           id: 'cand_' + Date.now(),
@@ -2129,7 +2142,33 @@ ${otherVacs ? `ІНШІ ВІДКРИТІ ВАКАНСІЇ:\n${otherVacs}\n` : ''
 
       let list = getScopedCandidates();
       if (activePreStatusTab !== '__all__') list = list.filter(c => c.status === activePreStatusTab);
-      if (query) list = list.filter(c => c.name.toLowerCase().includes(query) || c.contact.toLowerCase().includes(query));
+      if (query) {
+        const qDigits = query.replace(/\D/g, '');
+        const normalizeDigits = (val) => {
+          const d = String(val || '').replace(/\D/g, '');
+          if (d.length === 10 && d.startsWith('0')) return '38' + d;
+          if (d.length === 9 && !d.startsWith('0')) return '380' + d;
+          return d;
+        };
+        const qNorm = normalizeDigits(qDigits);
+        list = list.filter(c => {
+          if (searchMode === 'phone') {
+            if (!qDigits) return true;
+            const cDigits = String(c.contact || '').replace(/\D/g, '');
+            const cNorm = normalizeDigits(cDigits);
+            // Match raw digits OR normalized 380... digits
+            return cDigits.includes(qDigits) || (qNorm && cNorm.includes(qNorm));
+          }
+          // In 'name' mode, also smart-match phone if user pasted digits
+          const nameMatch = (c.name || '').toLowerCase().includes(query);
+          const contactMatch = (c.contact || '').toLowerCase().includes(query);
+          const digitMatch = qDigits.length >= 3 && (
+            String(c.contact || '').replace(/\D/g, '').includes(qDigits) ||
+            (qNorm && normalizeDigits(c.contact || '').includes(qNorm))
+          );
+          return nameMatch || contactMatch || digitMatch;
+        });
+      }
       const sort = document.getElementById('sortSelect').value;
       if (sort === 'score_desc') list.sort((a, b) => b.score - a.score);
       else if (sort === 'score_asc') list.sort((a, b) => a.score - b.score);
@@ -2312,6 +2351,46 @@ ${otherVacs ? `ІНШІ ВІДКРИТІ ВАКАНСІЇ:\n${otherVacs}\n` : ''
       }
     }
 
+    function setSearchMode(mode) {
+      searchMode = mode;
+      const nameBtn = document.getElementById('searchModeNameBtn');
+      const phoneBtn = document.getElementById('searchModePhoneBtn');
+      const input = document.getElementById('searchInput');
+      const icon = document.getElementById('searchInputIcon');
+
+      if (mode === 'phone') {
+        phoneBtn.className = 'w-8 h-8 rounded-full flex items-center justify-center text-xs transition bg-white text-indigo-600 shadow-xs';
+        nameBtn.className = 'w-8 h-8 rounded-full flex items-center justify-center text-xs transition text-slate-500 hover:text-slate-800';
+        icon.className = 'fa-solid fa-phone absolute left-3 top-1/2 -translate-y-1/2 text-indigo-500 text-xs';
+        input.placeholder = '+38 (0**) ***-**-** (або 067...)';
+        input.inputMode = 'tel';
+      } else {
+        nameBtn.className = 'w-8 h-8 rounded-full flex items-center justify-center text-xs transition bg-white text-indigo-600 shadow-xs';
+        phoneBtn.className = 'w-8 h-8 rounded-full flex items-center justify-center text-xs transition text-slate-500 hover:text-slate-800';
+        icon.className = 'fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs';
+        input.placeholder = "Пошук за ім'ям або контактом...";
+        input.inputMode = 'text';
+      }
+      input.focus();
+      renderCandidates();
+    }
+
+    function onCandidateSearchInput() {
+      renderCandidates();
+    }
+
+    function formatDisplayPhone(raw) {
+      let d = String(raw || '').replace(/\D/g, '');
+      if (!d) return String(raw || '').trim();
+      // Normalize Ukrainian numbers to 380XXXXXXXXX (12 digits)
+      if (d.length === 10 && d.startsWith('0')) d = '38' + d;
+      else if (d.length === 9 && !d.startsWith('0')) d = '380' + d;
+      if (d.length === 12 && d.startsWith('380')) {
+        return `+38 (${d.slice(2, 5)}) ${d.slice(5, 8)}-${d.slice(8, 10)}-${d.slice(10, 12)}`;
+      }
+      return String(raw || '').trim();
+    }
+
     function formatCleanContact(raw) {
       const s = String(raw || '').trim();
       if (!s || s === '—') return '';
@@ -2347,7 +2426,7 @@ ${otherVacs ? `ІНШІ ВІДКРИТІ ВАКАНСІЇ:\n${otherVacs}\n` : ''
       const phones = s.match(/\+?\d[\d\s\-()]{8,16}\d/g) || [];
       phones.forEach(p => {
         const clean = formatCleanContact(p);
-        if (clean) items.push({ label: p.trim(), value: clean, icon: 'fa-solid fa-phone' });
+        if (clean) items.push({ label: formatDisplayPhone(p), value: clean, icon: 'fa-solid fa-phone' });
       });
 
       const emails = s.match(/[\w.-]+@[\w.-]+\.\w+/g) || [];
