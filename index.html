@@ -1679,6 +1679,35 @@
       document.getElementById('batchProgressText').classList.add('hidden');
       openModal('batchModal');
     }
+function formatCleanContact(raw) {
+      const s = String(raw || '').trim();
+      if (!s || s === '—') return '';
+      // Если это email или telegram — просто убираем пробелы
+      if (s.includes('@')) return s.replace(/\s+/g, '');
+      // Если это номер телефона — оставляем только цифры
+      const digits = s.replace(/\D/g, '');
+      if (digits.length === 10 && digits.startsWith('0')) return '+38' + digits;
+      if (digits.length === 12 && digits.startsWith('380')) return '+' + digits;
+      if (digits.length === 9 && !digits.startsWith('0')) return '+380' + digits;
+      return digits ? '+' + digits : s;
+    }
+
+    function copyContact(raw) {
+      const clean = formatCleanContact(raw);
+      if (!clean) return;
+      navigator.clipboard.writeText(clean).then(() => {
+        showToast(`Скопійовано: ${clean}`, 'success');
+      }).catch(() => {
+        // Резервный способ, если открыто через file://
+        const ta = document.createElement('textarea');
+        ta.value = clean;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(`Скопійовано: ${clean}`, 'success');
+      });
+    }
 
     async function runBatchRanking(event) {
       const files = Array.from(event.target.files || []); if (!files.length) return;
@@ -2734,7 +2763,13 @@ ${otherVacs ? `ІНШІ ВІДКРИТІ ВАКАНСІЇ:\n${otherVacs}\n` : ''
       tbody.innerHTML = list.map(c => {
         const vac = vacancies.find(v => v.id === c.vacancyId), avg = getScorecardAvg(c);
         return `<tr class="hover:bg-slate-50">
-          <td class="py-3.5 px-6"><div class="font-semibold">${escapeHtml(c.name)}</div><div class="text-xs text-slate-500">${escapeHtml(c.contact)}</div></td>
+         <td class="py-3.5 px-6">
+  <div class="font-semibold">${escapeHtml(c.name)}</div>
+  <button type="button" onclick="event.stopPropagation(); copyContact('${escapeAttr(c.contact)}')" title="Натисніть, щоб скопіювати" class="text-xs text-slate-500 hover:text-indigo-600 hover:underline flex items-center gap-1 mt-0.5 transition">
+    <span>${escapeHtml(c.contact)}</span>
+    <i class="fa-regular fa-copy text-[10px] opacity-60"></i>
+  </button>
+</td>
           ${showDept ? `<td class="py-3.5 px-4 text-xs"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${escapeHtml(vac?.department || 'Загальний')}</span></td>` : ''}
           ${showVac ? `<td class="py-3.5 px-4 text-xs text-indigo-700">${escapeHtml(vac?.title || '—')}</td>` : ''}
           <td class="py-3.5 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700">${formatProbRange(c.score)}</span><span class="ml-1 text-[10px] text-slate-400">(${c.score}%)</span></td>
@@ -2769,7 +2804,8 @@ ${otherVacs ? `ІНШІ ВІДКРИТІ ВАКАНСІЇ:\n${otherVacs}\n` : ''
       currentDetailCandidateId = id;
       const vac = vacancies.find(v => v.id === c.vacancyId);
       document.getElementById('detName').textContent = c.name;
-      document.getElementById('detContact').textContent = c.contact;
+      const detContactEl = document.getElementById('detContact');
+detContactEl.innerHTML = `<button type="button" onclick="copyContact('${escapeAttr(c.contact)}')" title="Натисніть, щоб скопіювати" class="hover:text-indigo-600 hover:underline inline-flex items-center gap-1 transition"><span>${escapeHtml(c.contact)}</span><i class="fa-regular fa-copy text-[10px] opacity-70"></i></button>`;
       document.getElementById('detVacancy').textContent = vac ? `${vac.title} (${vac.department || 'Загальний'})` : '';
       document.getElementById('detStatusSelect').value = c.status;
       const wrap = document.getElementById('detOfferDateWrap');
